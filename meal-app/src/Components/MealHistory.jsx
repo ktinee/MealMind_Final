@@ -20,16 +20,6 @@ const navItems = [
 ];
 
 const mealTypes = ["Breakfast", "Lunch", "Snack", "Dinner"];
-const mealTypeImages = {
-  Breakfast:
-    "https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=600",
-  Lunch:
-    "https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=600",
-  Snack:
-    "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600",
-  Dinner:
-    "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600"
-};
 
 function formatPlanDate(dateKey) {
   const date = new Date(`${dateKey}T00:00:00`);
@@ -101,7 +91,8 @@ function MealHistory({ onNavigate }) {
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
+          <span className="logo-icon"></span>
+          <h2>Meal<span>Mind</span></h2>
         </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
@@ -176,7 +167,7 @@ function MealHistory({ onNavigate }) {
                       <img
                         alt={meal.name}
                         loading="lazy"
-                        src={meal.image || mealTypeImages[meal.type]}
+                        src={recipe.image || meal.image || ""}
                       />
                       <span>{meal.type}</span>
                       <strong>{meal.name}</strong>

@@ -10,6 +10,7 @@ import {
   loadMealPlans,
   saveMealPlan
 } from "./mealPlan";
+import logo from "../Pages/logo.png";
 import {
   readFavoriteMeals,
   removeFavoriteMeal,
@@ -17,7 +18,6 @@ import {
 } from "./favoriteMealsStorage";
 import { getMealRecipe } from "./mealRecipeUtils";
 import "./style.css";
-import logo from "../Pages/logo.png";
 
 const navItems = [
   { name: "Home", icon: "⌂" },
@@ -30,16 +30,6 @@ const navItems = [
 ];
 
 const mealTypes = ["Breakfast", "Lunch", "Dinner", "Snack"];
-const mealTypeImages = {
-  Breakfast:
-    "https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=600",
-  Lunch:
-    "https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=600",
-  Dinner:
-    "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600",
-  Snack:
-    "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600"
-};
 
 function formatPlanDate(dateKey) {
   const date = new Date(`${dateKey}T00:00:00`);
@@ -174,7 +164,7 @@ function MealPlanHistory({ onNavigate }) {
     const savedMeal = {
       name: meal.name,
       category: type,
-      image: meal.image || recipe.image || mealTypeImages[type],
+      image: recipe.image || meal.image || "",
       calories: meal.calories ?? recipe.calories,
       price: meal.price ?? recipe.estimatedPrice,
       ingredients: meal.customIngredients || recipe.ingredients,
@@ -348,7 +338,7 @@ function MealPlanHistory({ onNavigate }) {
 
       {visiblePlans.length === 0 ? (
         <section className="meal-history-empty">
-          <span aria-hidden="true">🍽️</span>
+          <span aria-hidden="true"></span>
           <h2>{plans.length ? `No ${planFilter.toLowerCase()} meal plans yet` : "No saved meal plans yet"}</h2>
           <p>
             {plans.length
@@ -452,7 +442,7 @@ function MealPlanHistory({ onNavigate }) {
                                 alt={meal.name}
                                 className="meal-history-meal-image"
                                 loading="lazy"
-                                src={meal.image || mealTypeImages[type]}
+                                src={recipe.image || meal.image || ""}
                               />
                               <span>{type}</span>
                               <strong>{meal.name}</strong>

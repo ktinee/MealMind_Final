@@ -40,16 +40,6 @@
   font-size: 14px;
 }
 
-.planner-icon {
-  display: grid;
-  place-items: center;
-  width: 65px;
-  height: 65px;
-  border-radius: 18px;
-  background: #eee5ff;
-  font-size: 30px;
-}
-
 .planner-settings {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr auto;
@@ -384,10 +374,6 @@
   text-align: center;
 }
 
-.planner-empty div {
-  font-size: 45px;
-}
-
 .planner-empty h2 {
   margin: 15px 0 8px;
   color: #49365f;
@@ -560,17 +546,6 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-}
-
-.planner-extra-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: #f1eaff;
-  font-size: 21px;
 }
 
 .planner-extra-heading h3 {

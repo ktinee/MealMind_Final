@@ -230,36 +230,91 @@ const MAIN_INGREDIENT_MATCHERS = [
 
 const VEGETABLE_PATTERN = /\b(vegetable|gulay|kangkong|pechay|sayote|kalabasa|squash|talong|eggplant|ampalaya|repolyo|cabbage|carrot|potato|sitaw|malunggay|mongo|munggo|okra|upo|patola|radish|tomato|tofu|bean sprouts|sweet potato)\b/;
 
-const RECIPE_IMAGES_BY_MEAL = {
-  Breakfast: [
-    "https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=600",
-    "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600"
-  ],
-  Lunch: [
-    "https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=600",
-    "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600"
-  ],
-  Snack: [
-    "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600",
-    "https://images.unsplash.com/photo-1502741224143-90386d7f8c82?w=600"
-  ],
-  Dinner: [
-    "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600",
-    "https://images.unsplash.com/photo-1547592180-85f173990554?w=600"
-  ]
+export const RECIPE_IMAGE_OVERRIDES = {
+  "Breakfast:Tapsilog": require("./meal_images/tapsilog.jpeg"),
+  "Breakfast:Tocilog": require("./meal_images/Tocilog.jpg"),
+  "Breakfast:Longsilog": require("./meal_images/Longsilog.jpeg"),
+  "Breakfast:Corned Beef Silog": require("./meal_images/Corned Beef Silog.jpeg"),
+  "Breakfast:Hotdog Silog": require("./meal_images/Hotdog Silog.jpeg"),
+  "Breakfast:Tortang Talong": require("./meal_images/Tortang Talong.jpg"),
+  "Breakfast:Pandesal with Egg": require("./meal_images/Pandesal with Egg.jpeg"),
+  "Breakfast:Arroz Caldo": require("./meal_images/Arroz Caldo.jpg"),
+  "Breakfast:Champorado": require("./meal_images/Champorado.jpeg"),
+  "Breakfast:Pancakes": require("./meal_images/Pancakes.jpeg"),
+  "Breakfast:Lugaw": require("./meal_images/Lugaw.jpg"),
+  "Breakfast:Egg Sandwich": require("./meal_images/Egg Sandwich.jpeg"),
+  "Breakfast:Garlic Fried Rice with Egg": require("./meal_images/Garlic Fried Rice with Egg.jpeg"),
+  "Breakfast:Puto and Boiled Egg": require("./meal_images/Puto and Boiled Egg.jpeg"),
+  "Breakfast:Banana Cue": require("./meal_images/Banana Cue.jpeg"),
+  "Breakfast:Pandesal with Peanut Butter": require("./meal_images/Pandesal with Peanut Butter.jpeg"),
+  "Breakfast:Ginisang Sardinas with Rice": require("./meal_images/Ginisang Sardinas with Rice.jpeg"),
+  "Breakfast:Omelette with Tomato": require("./meal_images/Omelette with Tomato.jpeg"),
+  "Breakfast:Sweet Potato and Egg": "https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=600",
+  "Breakfast:Pancit Canton with Egg": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600",
+  "Lunch:Chicken Adobo": require("./meal_images/Chicken Adobo.jpg"),
+  "Lunch:Pork Adobo": require("./meal_images/Pork Adobo.jpeg"),
+  "Lunch:Sinigang na Baboy": require("./meal_images/Sinigang na Baboy.jpeg"),
+  "Lunch:Tinolang Manok": require("./meal_images/Tinolang Manok.jpeg"),
+  "Lunch:Pork Menudo": require("./meal_images/Pork Menudo.jpeg"),
+  "Lunch:Chicken Afritada": require("./meal_images/Chicken Afritada.jpeg"),
+  "Lunch:Pork Sinigang": require("./meal_images/Pork Sinigang.jpeg"),
+  "Lunch:Ginisang Monggo": require("./meal_images/Ginisang Monggo.jpeg"),
+  "Lunch:Pork Giniling": require("./meal_images/Pork Giniling.jpeg"),
+  "Lunch:Bicol Express": require("./meal_images/Bicol Express.jpeg"),
+  "Lunch:Pork Sisig": require("./meal_images/Pork Sisig.jpg"),
+  "Lunch:Paksiw na Isda": require("./meal_images/Paksiw na Isda.jpg"),
+  "Lunch:Fried Fish with Rice": require("./meal_images/Fried Fish with Rice.jpeg"),
+  "Lunch:Chicken Curry": require("./meal_images/Chicken Curry.jpeg"),
+  "Lunch:Pork Nilaga": require("./meal_images/Pork Nilaga.jpg"),
+  "Lunch:Chopsuey": require("./meal_images/Chopsuey.jpeg"),
+  "Lunch:Pinakbet": require("./meal_images/Pinakbet.jpeg"),
+  "Lunch:Pork BBQ with Rice": require("./meal_images/Pork BBQ with Rice.jpg"),
+  "Lunch:Beef Mechado": require("./meal_images/Beef Mechado.jpeg"),
+  "Lunch:Tortang Giniling": require("./meal_images/Tortang Giniling.jpeg"),
+  "Snack:Banana Cue": require("./meal_images/Banana Cue.jpeg"),
+  "Snack:Turon": require("./meal_images/Turon.jpg"),
+  "Snack:Maruya": require("./meal_images/Maruya.jpeg"),
+  "Snack:Pancit Canton Snack": require("./meal_images/Pancit Canton Snack.jpg"),
+  "Snack:Puto": require("./meal_images/Puto.jpeg"),
+  "Snack:Kutsinta": require("./meal_images/Kutsinta.jpg"),
+  "Snack:Palitaw": require("./meal_images/Palitaw.jpeg"),
+  "Snack:Kamote Cue": require("./meal_images/Kamote Cue.jpg"),
+  "Snack:Ginataang Bilo-Bilo": require("./meal_images/Ginataang Bilo-Bilo.jpg"),
+  "Snack:Mais con Yelo": require("./meal_images/Mais con Yelo.jpg"),
+  "Snack:Halo-Halo": require("./meal_images/Halo-Halo.jpg"),
+  "Snack:Fish Balls": require("./meal_images/Fish Balls.jpeg"),
+  "Snack:Kwek-Kwek": require("./meal_images/Kwek-Kwek.jpeg"),
+  "Snack:Lumpiang Gulay": require("./meal_images/Lumpiang Gulay.jpeg"),
+  "Snack:Camote Fries": require("./meal_images/Camote Fries.jpeg"),
+  "Snack:Banana Fritters": require("./meal_images/Banana Fritters.jpeg"),
+  "Snack:Boiled Corn": require("./meal_images/Boiled Corn.jpeg"),
+  "Snack:Pandesal Pizza": require("./meal_images/Pandesal Pizza.jpeg"),
+  "Snack:Cheese Sandwich": require("./meal_images/Cheese Sandwich.jpeg"),
+  "Snack:Fruit Salad": require("./meal_images/Fruit Salad.jpeg"),
+  "Dinner:Fried Chicken": require("./meal_images/Fried Chicken.jpg"),
+  "Dinner:Chicken Tinola": require("./meal_images/Tinolang Manok.jpeg"),
+  "Dinner:Pork Sinigang": require("./meal_images/Pork Sinigang.jpeg"),
+  "Dinner:Ginisang Sayote": require("./meal_images/Ginisang Sayote.jpeg"),
+  "Dinner:Pork Paksiw": require("./meal_images/Pork Paksiw.jpeg"),
+  "Dinner:Beef Nilaga": require("./meal_images/Beef Nilaga.jpeg"),
+  "Dinner:Tortang Talong": require("./meal_images/Tortang Talong.jpg"),
+  "Dinner:Ginisang Pechay": require("./meal_images/Ginisang Pechay.jpg"),
+  "Dinner:Pork BBQ": require("./meal_images/Pork BBQ.jpeg"),
+  "Dinner:Chicken Afritada": require("./meal_images/Chicken Afritada.jpeg"),
+  "Dinner:Ginisang Togue": require("./meal_images/Ginisang Togue.jpeg"),
+  "Dinner:Sardinas with Misua": require("./meal_images/Sardinas with Misua.jpeg"),
+  "Dinner:Pork Giniling": require("./meal_images/Pork Giniling.jpeg"),
+  "Dinner:Grilled Fish": require("./meal_images/Grilled Fish.jpeg"),
+  "Dinner:Ginisang Ampalaya": require("./meal_images/Ginisang Ampalaya.jpeg"),
+  "Dinner:Pork Menudo": require("./meal_images/Pork Menudo.jpeg"),
+  "Dinner:Chicken Curry": require("./meal_images/Chicken Curry.jpeg"),
+  "Dinner:Pinakbet": require("./meal_images/Pinakbet.jpeg"),
+  "Dinner:Pancit Bihon": require("./meal_images/Pancit Bihon.jpeg"),
+  "Dinner:Tofu and Vegetable Stir Fry": require("./meal_images/Tofu and Vegetable Stir Fry.jpeg")
 };
 
 function getRecipeImage(name, mealType) {
-  const images = RECIPE_IMAGES_BY_MEAL[mealType];
-
-  if (!images) return "";
-
-  const imageIndex = [...name].reduce(
-    (total, character) => total + character.charCodeAt(0),
-    0
-  ) % images.length;
-
-  return images[imageIndex];
+  return RECIPE_IMAGE_OVERRIDES[`${mealType}:${name}`] || "";
 }
 
 export function getMainIngredientCategory(mealName, ingredients = []) {

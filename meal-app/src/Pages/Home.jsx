@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import Profile from "./Profile";
+import logo from "./logo.png";
 import MealPlanner from "../Components/Meal Planner";
 import MealPlanHistory from "../Components/GeneratedMeal";
 import PastMealHistory from "../Components/MealHistory";
@@ -11,9 +12,9 @@ import { RECIPES_BY_MEAL } from "../Components/AllRecipe";
 import {
   loadMealPlans,
   loadMostGeneratedMeals,
-  toDateInputValue,
   readCurrentMealPlan,
-  readMealPlanHistory
+  readMealPlanHistory,
+  toDateInputValue
 } from "../Components/mealPlan";
 import {
   readFavoriteMeals,
@@ -21,8 +22,6 @@ import {
   saveFavoriteMeal
 } from "../Components/favoriteMealsStorage";
 import { getMealRecipe } from "../Components/mealRecipeUtils";
-import './style.css';
-import logo from "./logo.png";
 
 const SESSION_KEY = "mealmind_session";
 
@@ -65,17 +64,6 @@ function mergeMealPlans(primaryPlans, fallbackPlans) {
   primaryPlans.forEach(plan => plansById.set(plan.id, plan));
   return [...plansById.values()];
 }
-
-const plannedMealImages = {
-  Breakfast:
-    "https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=600",
-  Lunch:
-    "https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=600",
-  Snack:
-    "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600",
-  Dinner:
-    "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600"
-};
 
 const navigation = [
   { name: "Home", icon: "⌂" },
@@ -144,7 +132,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
       calories: plannedMeal?.calories ?? recipe?.calories ?? 0,
       price: plannedMeal?.price ?? recipe?.estimatedPrice ?? 0,
       isPlanned: Boolean(plannedMeal?.name),
-      image: plannedMeal?.image || recipe?.image || plannedMealImages[category],
+      image: recipe?.image || plannedMeal?.image || "",
       recipe
     };
   });
@@ -181,7 +169,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
     setFavorites(saveFavoriteMeal({
       name: mostGeneratedMeal.name,
       category: mostGeneratedMeal.category,
-      image: mealDetails.image || recipe.image || plannedMealImages[mostGeneratedMeal.category],
+      image: recipe.image || mealDetails.image || "",
       calories: mealDetails.calories ?? recipe.calories,
       price: mealDetails.price ?? recipe.estimatedPrice,
       ingredients: mealDetails.customIngredients || mealDetails.ingredients || recipe.ingredients,
@@ -256,7 +244,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
     setFavorites(saveFavoriteMeal({
       name: meal.name,
       category: meal.category,
-      image: meal.image || recipe.image,
+      image: recipe.image || meal.image,
       calories: meal.calories ?? recipe.calories,
       price: meal.price ?? recipe.estimatedPrice,
       ingredients: recipe.ingredients,
@@ -371,7 +359,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
               onClick={() => setIsProfileOpen(true)}
               type="button"
             >
-              <span>👤</span> My Profile
+              My Profile
             </button>
           </div>
 
@@ -382,7 +370,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
           <div className="welcome-card">
             <div className="favorite-meal-heading">
-              <span className="welcome-icon">⭐</span>
+              <span className="welcome-icon"></span>
               <p>MOST GENERATED MEAL</p>
             </div>
             <div className="favorite-meal-content">
@@ -411,7 +399,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
           <div className="calorie-card">
             <div className="calorie-top">
-              <span>🔥</span>
+              <span></span>
               <p>DAILY CALORIES</p>
             </div>
 
@@ -427,7 +415,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
           <div className="cost-card">
             <div className="cost-card-heading">
-              <span>🧾</span>
+              <span></span>
               <p>ESTIMATED MEAL COST</p>
             </div>
             <h1>₱{totalEstimatedCost.toLocaleString()}</h1>
@@ -464,7 +452,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
                 <div className="daily-card-top">
                   <span>{meal.category}</span>
-                  <span className="meal-check">{meal.isPlanned ? "✓" : "·"}</span>
+                  <span className="meal-check">{meal.isPlanned ? "Done" : ""}</span>
                 </div>
 
                 {meal.isPlanned && (
@@ -479,7 +467,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
                 <p>
                   {meal.isPlanned
-                    ? `🔥 ${meal.calories} kcal`
+                    ? `${meal.calories} kcal`
                     : "Add a meal in Meal Planner"}
                 </p>
 
@@ -525,7 +513,6 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
         </div>
 
-        {/* MEAL RECOMMENDATIONS */}
         <div className="meal-section">
 
           <div className="section-title">
@@ -542,7 +529,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
             </button>
           </div>
 
-          {/* CATEGORY BUTTONS */}
+
           <div className="meal-filter">
 
             {categories.map(category => (
@@ -559,16 +546,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
           </div>
 
-          {/* SEARCH */}
-          <input
-            className="meal-search"
-            type="text"
-            placeholder="🔍 Search your favorite meals..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
 
-          {/* RECOMMENDED MEALS */}
           <div className="recommended-grid">
 
             {filteredMeals.map(meal => (
@@ -599,7 +577,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   <h3>{meal.name}</h3>
 
                   <div className="recommend-bottom">
-                  <span>🔥 {meal.calories} kcal</span>
+                  <span>{meal.calories} kcal</span>
 
                     <button
                     aria-expanded={openRecommendationRecipe === meal.id}

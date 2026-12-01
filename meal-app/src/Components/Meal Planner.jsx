@@ -1,9 +1,13 @@
 
 import React, { useState } from "react";
-import {  MAIN_INGREDIENT_CATEGORIES, RECIPES_BY_MEAL, getAllRecipe} from "./AllRecipe";
-import { saveMealPlan, createMealPlanId, saveMealPlanSnapshot } from "./mealPlan";
-import "./style.css";
+import {  MAIN_INGREDIENT_CATEGORIES,  RECIPES_BY_MEAL, getAllRecipe} from "./AllRecipe";
+import {
+  createMealPlanId,
+  saveMealPlan,
+  saveMealPlanSnapshot
+} from "./mealPlan";
 import logo from "../Pages/logo.png";
+import "./style.css";
 
 const navItems = [
   { name: "Home", icon: "⌂" },
@@ -327,7 +331,6 @@ function MealPlanner({ onNavigate }) {
               <p>Plan your meals and manage your food budget.</p>
             </div>
 
-            <div className="planner-icon">🍽️</div>
           </div>
 
           <div className="planner-settings">
@@ -402,8 +405,6 @@ function MealPlanner({ onNavigate }) {
 
             <div className="planner-extra-card">
               <div className="planner-extra-heading">
-                <span className="planner-extra-icon">🧺</span>
-
                 <div>
                   <h3>Available Groceries</h3>
                   <p>Enter the ingredients you already have at home.</p>
@@ -431,8 +432,6 @@ function MealPlanner({ onNavigate }) {
 
             <div className="planner-extra-card">
               <div className="planner-extra-heading">
-                <span className="planner-extra-icon">🥗</span>
-
                 <div>
                   <h3>Preferred Main Ingredients</h3>
                   <p>You can select more than one.</p>
@@ -466,7 +465,7 @@ function MealPlanner({ onNavigate }) {
             onClick={generatePlan}
             type="button"
           >
-            ✨ Generate Meal Plan
+            Generate Meal Plan
           </button>
 
           {message && (
@@ -611,8 +610,6 @@ function MealPlanner({ onNavigate }) {
 
           {!mealPlan.length && !message && (
             <div className="planner-empty">
-              <div>🥗</div>
-
               <h2>Ready to plan your meals?</h2>
 
               <p>
@@ -659,7 +656,7 @@ function MealPlanner({ onNavigate }) {
                   <span> per serving</span>
                 </div>
 
-                <h3>🥕 Ingredients</h3>
+                <h3>Ingredients</h3>
 
                 <ul>
                   {selectedRecipe.ingredients.map((ingredient, index) => (
@@ -667,7 +664,7 @@ function MealPlanner({ onNavigate }) {
                   ))}
                 </ul>
 
-                <h3>👩‍🍳 Cooking Process</h3>
+                <h3>Cooking Process</h3>
 
                 <ol>
                   {selectedRecipe.steps.map((step, index) => (
