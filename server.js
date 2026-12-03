@@ -100,6 +100,14 @@ async function initializeDatabase() {
     )
   `);
   await run(`
+    CREATE TABLE IF NOT EXISTS pantry_items (
+      user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+      item TEXT NOT NULL,
+      quantity INTEGER NOT NULL CHECK (quantity >= 0),
+      PRIMARY KEY (user_id, item)
+    )
+  `);
+  await run(`
     CREATE TABLE IF NOT EXISTS meal_plans (
       plan_id TEXT NOT NULL,
       user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -113,6 +121,45 @@ async function initializeDatabase() {
   await run(`
     CREATE INDEX IF NOT EXISTS meal_plans_by_user
     ON meal_plans (user_id, updated_at DESC)
+  `);
+  await run(`
+    CREATE TABLE IF NOT EXISTS meal_nutrition (
+      entry_id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      source_plan_id TEXT NOT NULL,
+      entry_date TEXT NOT NULL,
+      meal_type TEXT NOT NULL,
+      food_name TEXT NOT NULL,
+      calories INTEGER NOT NULL CHECK (calories >= 0),
+      protein_g REAL NOT NULL CHECK (protein_g >= 0),
+      carbs_g REAL NOT NULL CHECK (carbs_g >= 0),
+      fat_g REAL NOT NULL CHECK (fat_g >= 0),
+      created_at TEXT NOT NULL,
+      UNIQUE (user_id, source_plan_id, entry_date, meal_type),
+      FOREIGN KEY (user_id, source_plan_id)
+        REFERENCES meal_plans(user_id, plan_id) ON DELETE CASCADE
+    )
+  `);
+  await run(`
+    CREATE INDEX IF NOT EXISTS meal_nutrition_by_user_date
+    ON meal_nutrition (user_id, entry_date, created_at DESC)
+  `);
+  await run(`
+    CREATE TABLE IF NOT EXISTS meal_plan_meals (
+      user_id TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      date_key TEXT NOT NULL,
+      meal_type TEXT NOT NULL,
+      meal_name TEXT NOT NULL,
+      normalized_name TEXT NOT NULL,
+      PRIMARY KEY (user_id, plan_id, date_key, meal_type),
+      FOREIGN KEY (user_id, plan_id)
+        REFERENCES meal_plans(user_id, plan_id) ON DELETE CASCADE
+    )
+  `);
+  await run(`
+    CREATE INDEX IF NOT EXISTS meal_plan_meals_by_user
+    ON meal_plan_meals (user_id, normalized_name, meal_type)
   `);
   await run(`
     CREATE TABLE IF NOT EXISTS user_recipes (
@@ -135,6 +182,56 @@ async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS user_recipes_by_user
     ON user_recipes (user_id, updated_at DESC)
   `);
+  const savedPlans = await all(
+    'SELECT user_id, plan_id, planner_json, updated_at FROM meal_plans',
+  );
+  for (const plan of savedPlans) {
+    const planner = JSON.parse(plan.planner_json);
+    for (const meal of getPlannedMeals(planner)) {
+      await run(
+        `INSERT OR IGNORE INTO meal_plan_meals
+          (user_id, plan_id, date_key, meal_type, meal_name, normalized_name)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          plan.user_id,
+          plan.plan_id,
+          meal.dateKey,
+          meal.mealType,
+          meal.name,
+          meal.normalizedName,
+        ],
+      );
+    }
+    try {
+      const entries = getGeneratedNutritionEntries(planner);
+      for (const entry of entries) {
+        await run(
+          `INSERT OR IGNORE INTO meal_nutrition
+            (entry_id, user_id, source_plan_id, entry_date, meal_type, food_name,
+             calories, protein_g, carbs_g, fat_g, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            randomUUID(),
+            plan.user_id,
+            plan.plan_id,
+            entry.dateKey,
+            entry.mealType,
+            entry.name,
+            entry.calories,
+            entry.protein,
+            entry.carbs,
+            entry.fat,
+            plan.updated_at,
+          ],
+        );
+      }
+    } catch (error) {
+      console.error(
+        `Unable to backfill generated nutrition for plan ${plan.plan_id}:`,
+        error.message,
+      );
+    }
+  }
 }
 
 function hashSessionToken(token) {
@@ -189,6 +286,131 @@ function getCustomRecipes(planner) {
   }
 
   return { recipes, error: null };
+}
+
+function getPlannedMeals(planner) {
+  const mealPlan = planner?.mealPlan;
+  if (!mealPlan || typeof mealPlan !== 'object' || Array.isArray(mealPlan)) {
+    return [];
+  }
+
+  return Object.entries(mealPlan).flatMap(([dateKey, meals]) => {
+    if (!meals || typeof meals !== 'object' || Array.isArray(meals)) return [];
+
+    return Object.entries(meals).flatMap(([mealType, meal]) => {
+      const name = typeof meal?.name === 'string' ? meal.name.trim() : '';
+      if (!name) return [];
+
+      return [{
+        dateKey,
+        mealType,
+        name,
+        normalizedName: name.toLowerCase(),
+        ingredients: meal.ingredients,
+        calories: meal.calories,
+        protein: meal.protein,
+        carbs: meal.carbs,
+        fat: meal.fat,
+      }];
+    });
+  });
+}
+
+function estimateGeneratedMealMacros(meal) {
+  if (!meal.calories) {
+    return { protein: 0, carbs: 0, fat: 0 };
+  }
+
+  const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+  const recipeText = `${meal.name} ${ingredients.join(' ')}`.toLowerCase();
+  const hasProtein =
+    /\b(chicken|pork|beef|fish|sardines?|eggs?|tofu|beans?|monggo|mung|shrimp|hotdog|longganisa|tapa|corned beef|liver|peanut|cheese|milk)\b/
+      .test(recipeText);
+  const hasStarch =
+    /\b(rice|pandesal|bread|noodles?|bihon|pancit|flour|potato|banana|corn|sugar|sweet potato|glutinous|wrapper|tapioca|kamote|turon|oats)\b/
+      .test(recipeText);
+  const hasHighFatIngredient =
+    /\b(coconut milk|cooking oil|oil|fried|peanut butter|mayonnaise|cheese|pork|cream|butter)\b/
+      .test(recipeText);
+  const categoryShares = {
+    Breakfast: [0.2, 0.55],
+    Lunch: [0.25, 0.5],
+    Dinner: [0.25, 0.5],
+    Snack: [0.1, 0.65],
+  };
+  const [baseProteinShare, baseCarbShare] =
+    categoryShares[meal.mealType] || [0.2, 0.55];
+  const proteinShare = hasProtein ? baseProteinShare : baseProteinShare * 0.6;
+  let carbShare = hasStarch ? baseCarbShare : baseCarbShare * 0.8;
+
+  if (hasHighFatIngredient) {
+    carbShare -= Math.min(0.08, carbShare);
+  }
+
+  return {
+    protein: Math.round(meal.calories * proteinShare / 4),
+    carbs: Math.round(meal.calories * carbShare / 4),
+    fat: Math.round(meal.calories * (1 - proteinShare - carbShare) / 9),
+  };
+}
+
+function getGeneratedNutritionEntries(planner) {
+  return getPlannedMeals(planner).flatMap((meal) => {
+    const nutrition = [meal.calories, meal.protein, meal.carbs, meal.fat];
+    if (nutrition.every((value) => value === undefined || value === null)) {
+      return [];
+    }
+    if (
+      !meal.dateKey.trim() ||
+      meal.dateKey.length > 64 ||
+      !['Breakfast', 'Lunch', 'Snack', 'Dinner'].includes(meal.mealType) ||
+      meal.name.length > 120 ||
+      !Number.isSafeInteger(meal.calories) ||
+      meal.calories < 0 ||
+      meal.calories > 100000 ||
+      !['protein', 'carbs', 'fat'].every((field) => {
+        const value = meal[field];
+        return value === undefined || value === null ||
+          (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10000);
+      })
+    ) {
+      throw new Error(`Generated meal "${meal.name}" has invalid nutrition data.`);
+    }
+
+    const estimatedMacros = estimateGeneratedMealMacros(meal);
+    return [{
+      ...meal,
+      protein: meal.protein ?? estimatedMacros.protein,
+      carbs: meal.carbs ?? estimatedMacros.carbs,
+      fat: meal.fat ?? estimatedMacros.fat,
+    }];
+  });
+}
+
+async function deleteSavedMealPlans(userId, planId) {
+  await run('BEGIN TRANSACTION');
+  let transactionStarted = true;
+  try {
+    if (planId === undefined) {
+      await run('DELETE FROM meal_plans WHERE user_id = ?', [userId]);
+    } else {
+      await run(
+        'DELETE FROM meal_plans WHERE user_id = ? AND plan_id = ?',
+        [userId, planId],
+      );
+    }
+    await run('COMMIT');
+    transactionStarted = false;
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await run('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Failed to roll back meal plan deletion:', rollbackError.message);
+      }
+    }
+    throw error;
+  }
 }
 
 function requireSession(req, res, next) {
@@ -316,6 +538,91 @@ app.get('/api/meal-plans', requireSession, async (req, res) => {
   }
 });
 
+app.get('/api/pantry', requireSession, async (req, res) => {
+  try {
+    const items = await all(
+      'SELECT item, quantity AS qty FROM pantry_items WHERE user_id = ? ORDER BY item',
+      [req.userId],
+    );
+    res.json(items);
+  } catch (error) {
+    console.error('Error loading pantry items:', error.message);
+    res.status(500).json({ error: 'Unable to load your pantry.' });
+  }
+});
+
+app.put('/api/pantry', requireSession, async (req, res) => {
+  const { items } = req.body || {};
+  if (!Array.isArray(items) || items.length > 500) {
+    return res.status(400).json({ error: 'A valid pantry item list is required.' });
+  }
+
+  const normalizedItems = [];
+  const seenItems = new Set();
+  for (const pantryItem of items) {
+    const item = typeof pantryItem?.item === 'string'
+      ? pantryItem.item.trim().toLowerCase()
+      : '';
+    if (
+      !item ||
+      item.length > 120 ||
+      !Number.isSafeInteger(pantryItem.qty) ||
+      pantryItem.qty < 0 ||
+      seenItems.has(item)
+    ) {
+      return res.status(400).json({
+        error: 'Each pantry item must have a unique name and a whole-number quantity of zero or more.',
+      });
+    }
+    seenItems.add(item);
+    normalizedItems.push({ item, qty: pantryItem.qty });
+  }
+
+  let transactionStarted = false;
+  try {
+    await run('BEGIN TRANSACTION');
+    transactionStarted = true;
+    await run('DELETE FROM pantry_items WHERE user_id = ?', [req.userId]);
+    for (const pantryItem of normalizedItems) {
+      await run(
+        'INSERT INTO pantry_items (user_id, item, quantity) VALUES (?, ?, ?)',
+        [req.userId, pantryItem.item, pantryItem.qty],
+      );
+    }
+    await run('COMMIT');
+    transactionStarted = false;
+    res.json(normalizedItems);
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await run('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Failed to roll back pantry update:', rollbackError.message);
+      }
+    }
+    console.error('Error saving pantry items:', error.message);
+    res.status(500).json({ error: 'Unable to save your pantry.' });
+  }
+});
+
+app.get('/api/meal-stats/most-generated', requireSession, async (req, res) => {
+  try {
+    const meals = await all(
+      `SELECT MIN(meal_name COLLATE NOCASE) AS name,
+              meal_type AS category, COUNT(*) AS count
+       FROM meal_plan_meals
+       WHERE user_id = ?
+       GROUP BY normalized_name, meal_type
+       ORDER BY count DESC, name COLLATE NOCASE ASC`,
+      [req.userId],
+    );
+    res.json(meals);
+  } catch (error) {
+    console.error('Error loading meal counts:', error.message);
+    res.status(500).json({ error: 'Unable to load your meal counts.' });
+  }
+});
+
 app.get('/api/recipes', requireSession, async (req, res) => {
   try {
     const rows = await all(
@@ -341,52 +648,6 @@ app.get('/api/recipes', requireSession, async (req, res) => {
   }
 });
 
-app.get('/api/meal-stats/most-generated', requireSession, async (req, res) => {
-  try {
-    const rows = await all(
-      'SELECT planner_json FROM meal_plans WHERE user_id = ?',
-      [req.userId],
-    );
-    const counts = new Map();
-
-    for (const row of rows) {
-      let planner;
-      try {
-        planner = JSON.parse(row.planner_json);
-      } catch {
-        continue;
-      }
-
-      const mealPlan = planner?.mealPlan;
-      if (!mealPlan || typeof mealPlan !== 'object' || Array.isArray(mealPlan)) continue;
-
-      for (const day of Object.values(mealPlan)) {
-        if (!day || typeof day !== 'object' || Array.isArray(day)) continue;
-        for (const [category, meal] of Object.entries(day)) {
-          if (typeof meal?.name !== 'string' || !meal.name.trim()) continue;
-          const key = `${category}\0${meal.name.trim()}`;
-          counts.set(key, (counts.get(key) || 0) + 1);
-        }
-      }
-    }
-
-    const meals = [...counts.entries()]
-      .map(([key, count]) => {
-        const [category, name] = key.split('\0');
-        return { category, name, count };
-      })
-      .sort((first, second) =>
-        second.count - first.count ||
-        first.category.localeCompare(second.category) ||
-        first.name.localeCompare(second.name)
-      );
-    res.json(meals);
-  } catch (error) {
-    console.error('Error loading meal statistics:', error.message);
-    res.status(500).json({ error: 'Unable to load meal statistics.' });
-  }
-});
-
 app.post('/api/meal-plans', requireSession, async (req, res) => {
   const { id, planner, isCurrent = true } = req.body || {};
   if (
@@ -405,7 +666,12 @@ app.post('/api/meal-plans', requireSession, async (req, res) => {
   if (recipeError) {
     return res.status(400).json({ error: recipeError });
   }
-
+  let nutritionEntries;
+  try {
+    nutritionEntries = getGeneratedNutritionEntries(planner);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
   const now = new Date().toISOString();
   let transactionStarted = false;
   try {
@@ -424,6 +690,50 @@ app.post('/api/meal-plans', requireSession, async (req, res) => {
          updated_at = excluded.updated_at`,
       [id, req.userId, JSON.stringify(planner), isCurrent ? 1 : 0, now, now],
     );
+    await run(
+      'DELETE FROM meal_plan_meals WHERE user_id = ? AND plan_id = ?',
+      [req.userId, id],
+    );
+    for (const meal of getPlannedMeals(planner)) {
+      await run(
+        `INSERT INTO meal_plan_meals
+          (user_id, plan_id, date_key, meal_type, meal_name, normalized_name)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          req.userId,
+          id,
+          meal.dateKey,
+          meal.mealType,
+          meal.name,
+          meal.normalizedName,
+        ],
+      );
+    }
+    await run(
+      'DELETE FROM meal_nutrition WHERE user_id = ? AND source_plan_id = ?',
+      [req.userId, id],
+    );
+    for (const entry of nutritionEntries) {
+      await run(
+        `INSERT INTO meal_nutrition
+          (entry_id, user_id, source_plan_id, entry_date, meal_type, food_name,
+           calories, protein_g, carbs_g, fat_g, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          randomUUID(),
+          req.userId,
+          id,
+          entry.dateKey,
+          entry.mealType,
+          entry.name,
+          entry.calories,
+          entry.protein,
+          entry.carbs,
+          entry.fat,
+          now,
+        ],
+      );
+    }
     await run(
       'DELETE FROM user_recipes WHERE user_id = ? AND plan_id = ?',
       [req.userId, id],
@@ -466,7 +776,7 @@ app.post('/api/meal-plans', requireSession, async (req, res) => {
 
 app.delete('/api/meal-plans', requireSession, async (req, res) => {
   try {
-    await run('DELETE FROM meal_plans WHERE user_id = ?', [req.userId]);
+    await deleteSavedMealPlans(req.userId);
     res.status(204).end();
   } catch (error) {
     console.error('Error deleting meal plans:', error.message);
@@ -476,10 +786,7 @@ app.delete('/api/meal-plans', requireSession, async (req, res) => {
 
 app.delete('/api/meal-plans/:id', requireSession, async (req, res) => {
   try {
-    await run(
-      'DELETE FROM meal_plans WHERE user_id = ? AND plan_id = ?',
-      [req.userId, req.params.id],
-    );
+    await deleteSavedMealPlans(req.userId, req.params.id);
     res.status(204).end();
   } catch (error) {
     console.error('Error deleting meal plan:', error.message);
