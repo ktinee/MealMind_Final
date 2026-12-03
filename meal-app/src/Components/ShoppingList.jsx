@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getMealRecipe } from "./mealRecipeUtils";
 import {
-  toDateInputValue,
   getMealMindStorageKey,
   deleteMealPlanSnapshot,
   readMealPlanHistory,
+  toDateInputValue,
   deleteMealPlan as deleteMealPlanFromApi,
   loadMealPlans
 } from "./mealPlan";
-import "./style.css";
-import logo from "../Pages/logo.png";
+import PantryTracker from "./Pantry tracker";
+import MealMindLogo from "./MealMindLogo";
+import "./shoppingList.css";
 
 const SHOPPING_CHECKED_KEY = getMealMindStorageKey("mealMindShoppingChecked");
 const MEAL_TYPES = ["Breakfast", "Lunch", "Snack", "Dinner"];
@@ -70,6 +71,7 @@ function ShoppingList({ onNavigate }) {
   const [checkedItems, setCheckedItems] = useState(readCheckedItems);
   const [range, setRange] = useState("all");
   const [activePage, setActivePage] = useState("Shopping List");
+  const [isPantryOpen, setIsPantryOpen] = useState(false);
   const todayKey = toDateInputValue(new Date());
 
   useEffect(() => {
@@ -176,9 +178,7 @@ function ShoppingList({ onNavigate }) {
   return (
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
-        <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
-        </div>
+        <MealMindLogo />
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
@@ -202,6 +202,7 @@ function ShoppingList({ onNavigate }) {
         </button>
       </aside>
 
+    <div className={`shopping-list-workspace${isPantryOpen ? " pantry-open" : ""}`}>
     <main className="shopping-list-page">
       <header className="shopping-list-header">
         <div>
@@ -210,6 +211,15 @@ function ShoppingList({ onNavigate }) {
           <p>Ingredients from your generated meal plan, gathered in one place.</p>
         </div>
         <div className="shopping-list-actions">
+          <button
+            aria-expanded={isPantryOpen}
+            aria-controls="pantry-drawer"
+            className="shopping-list-secondary"
+            onClick={() => setIsPantryOpen(true)}
+            type="button"
+          >
+            Pantry Tracker
+          </button>
           <button
             className="shopping-list-primary"
             onClick={() => handleNavigation("Meal Planner")}
@@ -238,7 +248,7 @@ function ShoppingList({ onNavigate }) {
 
         {shoppingItems.length === 0 ? (
           <div className="shopping-list-empty">
-            <span aria-hidden="true">🛒</span>
+            <span aria-hidden="true"></span>
             <h2>No ingredients to show yet</h2>
             <p>Generate a meal plan to build your shopping list.</p>
             <button
@@ -317,6 +327,10 @@ function ShoppingList({ onNavigate }) {
         )}
       </section>
     </main>
+    {isPantryOpen && (
+      <PantryTracker onClose={() => setIsPantryOpen(false)} />
+    )}
+    </div>
     </div>
   );
 }
