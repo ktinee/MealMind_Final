@@ -2505,6 +2505,12 @@
   font-size: 12px;
 }
 
+.past-meal-history-day-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .past-meal-history-meals {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2512,6 +2518,7 @@
 }
 
 .past-meal-history-meal {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -2521,6 +2528,11 @@
   border: 1px solid #f0ecf4;
   border-radius: 13px;
   background: #faf9fc;
+}
+
+.past-meal-history-meal:hover,
+.past-meal-history-meal:focus-within {
+  z-index: 2;
 }
 
 .past-meal-history-meal img {
@@ -2542,9 +2554,32 @@
   font-size: 13px;
 }
 
-.past-meal-history-meal > small {
-  color: #78977f;
+.past-meal-history-reuse-button {
+  flex-shrink: 0;
+  border: 1px solid #e6deef;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #735392;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
   font-size: 11px;
+  font-weight: 600;
+}
+
+.past-meal-history-reuse-button:hover {
+  border-color: #cbb8df;
+  background: #f7f2fc;
+}
+
+.past-meal-history-reuse-button:focus-visible {
+  outline: 2px solid #a784d0;
+  outline-offset: 2px;
+}
+
+.past-meal-history-reuse-button:disabled {
+  cursor: wait;
+  opacity: .6;
 }
 
 .past-meal-history-meal details {
@@ -2577,6 +2612,15 @@
   padding-left: 18px;
 }
 
+.past-meal-reuse-error {
+  margin: 0 0 16px;
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: #963c32;
+  background: #fcf0ed;
+  font-size: 12px;
+}
+
 @media (max-width: 700px) {
   .past-meal-history-header {
     align-items: flex-start;
@@ -2585,6 +2629,12 @@
 
   .past-meal-history-meals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .past-meal-history-day-actions {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 7px;
   }
 }
 
@@ -2604,4 +2654,3 @@
     grid-template-columns: 1fr;
   }
 }
-
