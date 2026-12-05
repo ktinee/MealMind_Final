@@ -73,31 +73,18 @@ button {
 .meal-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 45px;
+    justify-content: center;
+    min-height: 112px;
+    margin-bottom: 24px;
 }
 
 .meal-logo-image {
-    width: 150px;
-    max-width: 100%;
-    height: auto;
     display: block;
+    width: 100%;
+    max-width: 190px;
+    height: 112px;
     object-fit: contain;
-}
-
-.logo-icon {
-    font-size: 32px;
-    color: #9466c7;
-}
-
-.meal-logo h2 {
-    color: #60418e;
-    font-size: 23px;
-    font-weight: 800;
-}
-
-.meal-logo h2 span {
-    color: #91b89c;
+    border-radius: 10px;
 }
 
 .sidebar-label {
@@ -231,6 +218,12 @@ button {
     gap: 14px;
 }
 
+.welcome-card:hover,
+.welcome-card:focus-within {
+    z-index: 2;
+    overflow: visible;
+}
+
 .welcome-card::after {
     content: "âœ¿";
     position: absolute;
@@ -248,11 +241,6 @@ button {
     gap: 8px;
     position: relative;
     z-index: 1;
-}
-
-.welcome-icon {
-    font-size: 23px;
-    line-height: 1;
 }
 
 .welcome-card p {
@@ -386,6 +374,453 @@ button {
     font-size: 11px;
 }
 
+.home-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(270px, .82fr) minmax(0, 1.38fr);
+    align-items: stretch;
+    gap: 20px;
+}
+
+.home-calendar-card {
+    min-width: 0;
+    min-height: 430px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 22px;
+    border: 1px solid #e8def2;
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 100% 0%, rgb(226 211 246 / 44%), transparent 42%),
+        linear-gradient(160deg, #fff 0%, #fbf9ff 100%);
+    box-shadow: 0 10px 30px rgb(73 57 97 / 8%);
+}
+
+.home-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.home-widget-eyebrow {
+    margin: 0 0 5px;
+    color: #9c82bb;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.home-calendar-header h2 {
+    margin: 0;
+    color: #493961;
+    font-family: inherit;
+    font-size: 18px;
+}
+
+.home-calendar-controls {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.home-calendar-controls button {
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #eee9f5;
+    border-radius: 8px;
+    padding: 0;
+    color: #735392;
+    background: #fff;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.home-calendar-controls button:hover {
+    background: #f7f2fc;
+}
+
+.home-calendar-month {
+    width: fit-content;
+    margin: 20px 0 12px;
+    border: 1px solid #e9e0f2;
+    border-radius: 9px;
+    padding: 6px 10px;
+    color: #63458d;
+    background: rgb(255 255 255 / 78%);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.home-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.home-calendar-weekdays {
+    margin-bottom: 5px;
+}
+
+.home-calendar-weekdays span {
+    padding: 8px 0;
+    color: #a39aaf;
+    font-size: 9px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.home-calendar-card > .home-calendar-grid:not(.home-calendar-weekdays) {
+    flex: 1;
+    grid-auto-rows: minmax(44px, 1fr);
+}
+
+.home-calendar-day {
+    min-width: 0;
+    min-height: 42px;
+    position: relative;
+    z-index: 0;
+    border: 0;
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 11px;
+    color: #514163;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.home-calendar-day:hover {
+    z-index: 5;
+    transform: translateY(-2px);
+    background: #eee5f8;
+    color: #63458d;
+    box-shadow: 0 5px 12px rgb(73 57 97 / 12%);
+}
+
+.home-calendar-day:focus-visible {
+    outline: 2px solid #a784d0;
+    outline-offset: 1px;
+}
+
+.home-calendar-day.is-outside-month {
+    color: #c1b9cc;
+}
+
+.home-calendar-day.has-meals:not(.is-selected) {
+    background: #f7f2fc;
+    box-shadow: inset 0 0 0 1px #e8def2;
+}
+
+.home-calendar-day.is-today {
+    outline: 2px solid #a784d0;
+    outline-offset: -1px;
+    color: #63458d;
+    font-weight: 700;
+}
+
+.home-calendar-day.is-selected {
+    color: #fff;
+    background: linear-gradient(145deg, #9872c4, #7548ac);
+    box-shadow: 0 5px 12px rgb(128 85 189 / 28%);
+    font-weight: 700;
+}
+
+.home-calendar-day.is-selected:hover {
+    background: #63458d;
+}
+
+.home-calendar-meal-popover {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 6px);
+    left: 50%;
+    width: 270px;
+    max-width: calc(100vw - 48px);
+    display: none;
+    gap: 11px;
+    transform: translateX(-50%);
+    border: 1px solid #e3d6f0;
+    border-top: 3px solid #8055bd;
+    border-radius: 14px;
+    padding: 14px;
+    color: #6f6878;
+    background: linear-gradient(145deg, #fff 15%, #fbf8ff 100%);
+    box-shadow: 0 16px 38px rgb(73 57 97 / 22%);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+}
+
+.home-calendar-day:hover .home-calendar-meal-popover,
+.home-calendar-day:focus .home-calendar-meal-popover {
+    display: grid;
+}
+
+.home-calendar-day:nth-child(7n + 1) .home-calendar-meal-popover {
+    left: 0;
+    transform: none;
+}
+
+.home-calendar-day:nth-child(7n) .home-calendar-meal-popover {
+    right: 0;
+    left: auto;
+    transform: none;
+}
+
+.home-calendar-popover-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.home-calendar-popover-date {
+    display: grid;
+    gap: 1px;
+}
+
+.home-calendar-popover-heading small {
+    color: #9c82bb;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.home-calendar-popover-heading strong {
+    color: #63458d;
+    font-size: 14px;
+}
+
+.home-calendar-popover-count {
+    min-width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    border-radius: 50%;
+    color: #fff;
+    background: #8055bd;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.home-calendar-popover-meals {
+    display: grid;
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #eee7f5;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 80%);
+}
+
+.home-calendar-popover-meal {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+}
+
+.home-calendar-popover-category {
+    flex-shrink: 0;
+    border-radius: 5px;
+    padding: 3px 5px;
+    color: #8055bd;
+    background: #f2ecf9;
+    font-size: 8px;
+    font-weight: 700;
+}
+
+.home-calendar-popover-name {
+    overflow: hidden;
+    color: #514163;
+    font-size: 11px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-calendar-popover-empty {
+    border-radius: 8px;
+    padding: 12px;
+    color: #8f8799;
+    background: #f7f3fb;
+    font-size: 11px;
+    text-align: center;
+}
+
+.home-calendar-meal-count {
+    min-width: 15px;
+    height: 15px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    padding: 0 2px;
+    color: #fff;
+    background: #8055bd;
+    font-size: 8px;
+    line-height: 1;
+}
+
+.home-calendar-day.is-selected .home-calendar-meal-count {
+    color: #8055bd;
+    background: #fff;
+}
+
+.home-dashboard-right {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto auto;
+    gap: 16px;
+}
+
+.home-highlights-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    gap: 16px;
+}
+
+.home-highlights-grid .welcome-card,
+.home-highlights-grid .cost-card {
+    min-width: 0;
+    min-height: 170px;
+    padding: 20px;
+}
+
+.home-highlights-grid .favorite-meal-content {
+    gap: 12px;
+}
+
+.home-highlights-grid .favorite-meal-image {
+    width: 72px;
+    height: 72px;
+}
+
+.home-highlights-grid .favorite-meal-info h1,
+.home-highlights-grid .cost-card h1 {
+    overflow-wrap: anywhere;
+    font-size: 17px;
+}
+
+.home-highlights-grid .cost-card h1 {
+    font-size: 28px;
+}
+
+.home-nutrition-card {
+    min-width: 0;
+    padding: 18px 20px;
+}
+
+.home-nutrition-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.home-nutrition-heading .calorie-top p {
+    margin: 0;
+    color: #71917c;
+    font-size: 11px;
+}
+
+.home-nutrition-meal-count {
+    color: #7d9181;
+    font-size: 11px;
+}
+
+.home-nutrition-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin: 10px 0 12px;
+}
+
+.home-nutrition-summary > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    justify-content: start;
+    column-gap: 3px;
+    padding: 7px 6px;
+    border-radius: 8px;
+    background: #f2f8f3;
+}
+
+.home-nutrition-summary > div > span {
+    grid-column: 1 / -1;
+    color: #84968a;
+    font-size: 10px;
+}
+
+.home-nutrition-summary strong {
+    color: #568469;
+    font-size: 18px;
+}
+
+.home-nutrition-summary small {
+    color: #84968a;
+    font-size: 10px;
+}
+
+.home-nutrition-breakdown {
+    display: grid;
+    gap: 6px;
+}
+
+.home-nutrition-column-headings,
+.home-nutrition-row {
+    display: grid;
+    grid-template-columns: minmax(58px, 1.1fr) repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 5px;
+}
+
+.home-nutrition-column-headings {
+    color: #84968a;
+    font-size: 9px;
+    text-align: right;
+}
+
+.home-nutrition-column-headings span:first-child {
+    text-align: left;
+}
+
+.home-nutrition-row {
+    color: #718078;
+    font-size: 10px;
+}
+
+.home-nutrition-row [role="rowheader"] {
+    color: #64796a;
+    font-size: 10px;
+}
+
+.home-nutrition-row [role="cell"] {
+    text-align: right;
+}
+
+.home-nutrition-note {
+    margin: 10px 0 0;
+    color: #84968a;
+    font-size: 9px;
+    line-height: 1.4;
+}
+
 /* SECTIONS */
 
 .meal-section {
@@ -437,18 +872,24 @@ button {
 }
 
 .daily-card {
+    position: relative;
     background: white;
     padding: 18px;
     border-radius: 15px;
     border: 1px solid #eee9f5;
     transition: .2s;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .daily-card:hover {
     border-color: #cdb6e7;
     transform: translateY(-3px);
+}
+
+.daily-card:hover,
+.daily-card:focus-within {
+    z-index: 2;
 }
 
 .daily-card-top {
@@ -583,11 +1024,17 @@ button {
 }
 
 .recommend-card {
+    position: relative;
     background: white;
     border-radius: 15px;
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid #eee9f5;
     transition: .2s;
+}
+
+.recommend-card:hover,
+.recommend-card:focus-within {
+    z-index: 2;
 }
 
 .recommend-card:hover {
@@ -598,6 +1045,8 @@ button {
 .meal-image {
     height: 145px;
     position: relative;
+    overflow: hidden;
+    border-radius: 14px 14px 0 0;
 }
 
 .meal-image img {
@@ -665,7 +1114,7 @@ button {
     font-weight: 600;
 }
 
-.recommend-bottom button {
+.recommend-bottom .recommend-recipe-button {
     background: transparent;
     border: none;
     color: #8964b5;
@@ -700,6 +1149,40 @@ button {
     .daily-meal-grid {
         grid-template-columns: repeat(2, 1fr);
     }
+
+    .home-overview-grid {
+        grid-template-columns: minmax(225px, .8fr) minmax(0, 1.2fr);
+        gap: 14px;
+    }
+
+    .home-highlights-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .home-highlights-grid .welcome-card,
+    .home-highlights-grid .cost-card {
+        min-height: 135px;
+    }
+}
+
+@media (max-width: 900px) {
+    .home-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-calendar-card {
+        min-height: 430px;
+    }
+
+    .home-dashboard-right {
+        min-height: 0;
+    }
+
+    .home-highlights-grid {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    }
+
 }
 
 @media (max-width: 750px) {
@@ -708,15 +1191,17 @@ button {
         padding: 25px 8px;
     }
 
-    .meal-logo-image {
-        width: 58px;
-    }
-
     .meal-logo {
         justify-content: center;
+        min-height: 0;
+        margin-bottom: 24px;
     }
 
-    .meal-logo h2,
+    .meal-logo-image {
+        height: auto;
+        max-height: 42px;
+    }
+
     .sidebar-label,
     .sidebar-btn:not(.selected)::after {
         display: none;
@@ -745,6 +1230,20 @@ button {
     .welcome-card {
         grid-column: auto;
     }
+
+    .home-calendar-card {
+        min-height: 440px;
+        padding: 17px;
+    }
+
+    .home-highlights-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-dashboard-right {
+        gap: 14px;
+    }
+
 }
 
 @media (max-width: 480px) {
@@ -779,7 +1278,6 @@ button {
         font-size: 11px;
     }
 }
-
 
 /* Profile page styles */
 
