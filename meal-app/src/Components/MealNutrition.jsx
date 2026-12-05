@@ -3,7 +3,7 @@ import {
   estimateRecipeMacros,
   getAllRecipe
 } from "./AllRecipe";
-import "./mealNutrition.css";
+import "./style.css";
 
 export function calculateMealNutrition(meal, mealType) {
   const recipe = getAllRecipe(meal, mealType);
@@ -43,7 +43,7 @@ function MealNutrition({ meal, mealType, align = "left" }) {
         id={tooltipId}
         role="tooltip"
       >
-        <strong>Per serving (estimated only)</strong>
+        <strong>Per serving nutrition</strong>
         <span>{nutrition.calories} kcal</span>
         <span>Protein: {nutrition.protein} g</span>
         <span>Carbs: {nutrition.carbs} g</span>

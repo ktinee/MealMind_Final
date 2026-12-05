@@ -10,13 +10,14 @@ import {
   loadMealPlans,
   saveMealPlan
 } from "./mealPlan";
-import logo from "../Pages/logo.png";
 import {
   readFavoriteMeals,
   removeFavoriteMeal,
   saveFavoriteMeal
 } from "./favoriteMealsStorage";
 import { getMealRecipe } from "./mealRecipeUtils";
+import MealNutrition from "./MealNutrition";
+import logo from "../Pages/logo.png";
 import "./style.css";
 
 const navItems = [
@@ -446,11 +447,7 @@ function MealPlanHistory({ onNavigate }) {
                               />
                               <span>{type}</span>
                               <strong>{meal.name}</strong>
-                              <small>
-                                {(meal.calories ?? recipe.calories)
-                                  ? `${meal.calories ?? recipe.calories} kcal`
-                                  : ""}
-                              </small>
+                              <MealNutrition meal={meal} mealType={meal.type} />
                               <div className="meal-history-meal-actions">
                                 <button
                                   aria-label={`${isFavorite(meal, type) ? "Remove" : "Add"} ${meal.name} ${isFavorite(meal, type) ? "from" : "to"} favorites`}

@@ -1,3 +1,5 @@
+import { normalizeMealPlanNutrition } from "./mealRecipeUtils";
+
 const API_BASE_URL = (process.env.REACT_APP_API_URL || "http://localhost:3001")
   .replace(/\/+$/, "");
 const SESSION_KEY = "mealmind_session";
@@ -12,39 +14,28 @@ function getSessionToken() {
   }
 }
 
-async function request(path, options = {}) {
+async function request(path, options = {}, fallbackError = "Unable to update your meal plans.") {
   const sessionToken = getSessionToken();
   if (!sessionToken) {
     throw new Error("Please log in again before using your meal plans.");
   }
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${sessionToken}`,
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...options.headers,
-      },
-    });
-  } catch {
-    throw new Error(
-      `Cannot connect to the MealMind server at ${API_BASE_URL}. Please start the backend and try again.`,
-    );
-  }
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${sessionToken}`,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    },
+  });
 
   if (!response.ok) {
-    let message = "Unable to update your meal plans.";
+    let message = fallbackError;
     try {
       const result = await response.json();
       if (typeof result.error === "string") message = result.error;
     } catch {
       // Keep the generic message when the server does not return JSON.
-    }
-    if (response.status === 401) {
-      window.localStorage.removeItem(SESSION_KEY);
-      window.location.assign("/login");
     }
     throw new Error(message);
   }
@@ -60,10 +51,30 @@ export function loadMostGeneratedMeals() {
   return request("/api/meal-stats/most-generated");
 }
 
+export function hasApiSession() {
+  return Boolean(getSessionToken());
+}
+
+export function loadPantry() {
+  return request("/api/pantry", {}, "Unable to load your pantry.");
+}
+
+export function savePantry(items) {
+  return request(
+    "/api/pantry",
+    {
+      method: "PUT",
+      body: JSON.stringify({ items }),
+    },
+    "Unable to save your pantry.",
+  );
+}
+
 export function saveMealPlan(id, planner, isCurrent = true) {
+  const plannerWithNutrition = normalizeMealPlanNutrition(planner);
   return request("/api/meal-plans", {
     method: "POST",
-    body: JSON.stringify({ id, planner, isCurrent }),
+    body: JSON.stringify({ id, planner: plannerWithNutrition, isCurrent }),
   });
 }
 

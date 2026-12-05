@@ -1,5 +1,5 @@
 
-const CALORIES_BY_MEAL = {
+const CALORIE_ESTIMATES_BY_MEAL = {
   Breakfast: {
     "Tapsilog": 650,
     "Tocilog": 600,
@@ -193,14 +193,6 @@ const ALL_RECIPES = Object.fromEntries(
   )
 );
 
-Object.entries(CALORIES_BY_MEAL).forEach(([type, meals]) => {
-  Object.keys(meals).forEach(name => {
-    if (!ALL_RECIPES[`${type}:${name}`]) {
-      throw new Error(`Missing ${type} recipe data for "${name}".`);
-    }
-  });
-});
-
 export const MAIN_INGREDIENT_CATEGORIES = [
   "Chicken",
   "Beef",
@@ -317,6 +309,79 @@ function getRecipeImage(name, mealType) {
   return RECIPE_IMAGE_OVERRIDES[`${mealType}:${name}`] || "";
 }
 
+export function estimateRecipeMacros(meal, mealType) {
+  const parsedCalories = Number(meal?.calories);
+  const calories = Number.isFinite(parsedCalories)
+    ? Math.max(0, parsedCalories)
+    : 0;
+  if (!calories) return { protein: 0, carbs: 0, fat: 0 };
+
+  const ingredients = Array.isArray(meal?.ingredients) ? meal.ingredients : [];
+  const recipeText = `${meal?.name || ""} ${ingredients.join(" ")}`
+    .toLowerCase();
+  const hasProtein = /\b(chicken|pork|beef|fish|sardines?|eggs?|tofu|beans?|monggo|mung|shrimp|hotdog|longganisa|tapa|corned beef|liver|peanut|cheese|milk)\b/.test(recipeText);
+  const hasStarch = /\b(rice|pandesal|bread|noodles?|bihon|pancit|flour|potato|banana|corn|sugar|sweet potato|glutinous|wrapper|tapioca|kamote|turon|oats)\b/.test(recipeText);
+  const hasHighFatIngredient = /\b(coconut milk|cooking oil|oil|fried|peanut butter|mayonnaise|cheese|pork|cream|butter)\b/.test(recipeText);
+  const categoryShares = {
+    Breakfast: [0.2, 0.55],
+    Lunch: [0.25, 0.5],
+    Dinner: [0.25, 0.5],
+    Snack: [0.1, 0.65]
+  };
+  const [baseProteinShare, baseCarbShare] = categoryShares[mealType] || [0.2, 0.55];
+  const proteinShare = hasProtein ? baseProteinShare : baseProteinShare * 0.6;
+  let carbShare = hasStarch ? baseCarbShare : baseCarbShare * 0.8;
+
+  if (hasHighFatIngredient) {
+    carbShare -= Math.min(0.08, carbShare);
+  }
+
+  return {
+    protein: Math.round(calories * proteinShare / 4),
+    carbs: Math.round(calories * carbShare / 4),
+    fat: Math.round(calories * (1 - proteinShare - carbShare) / 9)
+  };
+}
+
+export const NUTRITION_BY_MEAL = Object.fromEntries(
+  Object.entries(CALORIE_ESTIMATES_BY_MEAL).map(([type, mealEstimates]) => {
+    const ingredientsByMeal = new Map(
+      (RECIPES_BY_CATEGORY[type] || []).map(([name, , ingredients]) => [
+        name,
+        ingredients
+      ])
+    );
+
+    return [
+      type,
+      Object.fromEntries(
+        Object.entries(mealEstimates).map(([name, calories]) => {
+          const ingredients = ingredientsByMeal.get(name);
+          if (!ingredients) {
+            throw new Error(`Missing ${type} recipe data for "${name}".`);
+          }
+
+          const macros = estimateRecipeMacros({
+            name,
+            ingredients,
+            calories
+          }, type);
+
+          return [name, { calories, ...macros }];
+        })
+      )
+    ];
+  })
+);
+
+Object.entries(NUTRITION_BY_MEAL).forEach(([type, meals]) => {
+  Object.keys(meals).forEach(name => {
+    if (!ALL_RECIPES[`${type}:${name}`]) {
+      throw new Error(`Missing ${type} recipe data for "${name}".`);
+    }
+  });
+});
+
 export function getMainIngredientCategory(mealName, ingredients = []) {
   const recipeText = `${mealName} ${ingredients.join(" ")}`
     .toLowerCase()
@@ -336,7 +401,7 @@ export function getMainIngredientCategory(mealName, ingredients = []) {
     : "Other";
 }
 
-// Add main ingredient, image, and calories to every recipe.
+// Add main ingredient, image, and estimated per-serving nutrition to every recipe.
 Object.values(ALL_RECIPES).forEach(recipe => {
   const { name } = recipe;
   recipe.mainIngredient = getMainIngredientCategory(
@@ -346,11 +411,12 @@ Object.values(ALL_RECIPES).forEach(recipe => {
 
   recipe.image = getRecipeImage(name, recipe.type);
 
-  const calories = CALORIES_BY_MEAL[recipe.type]?.[name];
-  if (!Number.isFinite(calories)) {
-    throw new Error(`Missing calorie data for ${recipe.type} recipe "${name}".`);
+  const nutrition = NUTRITION_BY_MEAL[recipe.type]?.[name];
+  if (!nutrition) {
+    throw new Error(`Missing nutrition data for ${recipe.type} recipe "${name}".`);
   }
-  recipe.calories = calories;
+  Object.assign(recipe, nutrition);
+  recipe.servings = 1;
 });
 
 // Return all recipes grouped by meal category.
@@ -396,7 +462,7 @@ export function getRecipeCalories(mealName, mealType) {
 
   return (
     recipe?.calories ??
-    CALORIES_BY_MEAL[mealType]?.[mealName] ??
+    NUTRITION_BY_MEAL[mealType]?.[mealName]?.calories ??
     0
   );
 }
@@ -407,17 +473,27 @@ export function getAllRecipe(meal, mealType) {
   const type = mealType || meal?.type || "";
   const recipe = findRecipe(name, type);
   const resolvedType = type || recipe?.type || "";
+  const nutrition = NUTRITION_BY_MEAL[resolvedType]?.[name];
+  const calories =
+    recipe?.calories ??
+    nutrition?.calories ??
+    meal?.calories ??
+    0;
+  const macros = estimateRecipeMacros({
+    name,
+    ingredients: meal?.ingredients || recipe?.ingredients || [],
+    calories
+  }, resolvedType);
 
   return {
     name,
     mealType: resolvedType,
     estimatedPrice: recipe?.price ?? meal?.price ?? 0,
-
-    calories:
-      recipe?.calories ??
-      CALORIES_BY_MEAL[resolvedType]?.[name] ??
-      meal?.calories ??
-      0,
+    calories,
+    protein: meal?.protein ?? recipe?.protein ?? nutrition?.protein ?? macros.protein,
+    carbs: meal?.carbs ?? recipe?.carbs ?? nutrition?.carbs ?? macros.carbs,
+    fat: meal?.fat ?? recipe?.fat ?? nutrition?.fat ?? macros.fat,
+    servings: meal?.servings ?? 1,
 
     mainIngredient:
       recipe?.mainIngredient ||
@@ -442,4 +518,3 @@ export function getAllRecipe(meal, mealType) {
 }
 
 export { ALL_RECIPES };
-export { CALORIES_BY_MEAL };

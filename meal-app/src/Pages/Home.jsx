@@ -1,7 +1,6 @@
-
 import React, { useEffect, useState } from "react";
 import Profile from "./Profile";
-import logo from "./logo.png";
+import logo from './logo.png';
 import MealPlanner from "../Components/Meal Planner";
 import MealPlanHistory from "../Components/GeneratedMeal";
 import PastMealHistory from "../Components/MealHistory";
@@ -79,7 +78,6 @@ function Home({ onNavigate, initialPage = "Home" }) {
   const [activePage, setActivePage] = useState(initialPage);
   const [activeCategory, setActiveCategory] = useState("All");
   const [favorites, setFavorites] = useState(readFavoriteMeals);
-  const [search, setSearch] = useState("");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [openMealRecipe, setOpenMealRecipe] = useState(null);
   const [openRecommendationRecipe, setOpenRecommendationRecipe] = useState(null);
@@ -179,15 +177,9 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
   const categories = ["All", "Breakfast", "Lunch", "Snack", "Dinner"];
 
-  const matchingMeals = meals.filter(meal => {
-    const matchesCategory =
-      activeCategory === "All" || meal.category === activeCategory;
-
-    const matchesSearch =
-      meal.name.toLowerCase().includes(search.toLowerCase());
-
-    return matchesCategory && matchesSearch;
-  });
+  const matchingMeals = meals.filter(meal =>
+    activeCategory === "All" || meal.category === activeCategory
+  );
   const filteredMeals = activeCategory === "All"
     ? categories.slice(1).flatMap(category =>
         matchingMeals

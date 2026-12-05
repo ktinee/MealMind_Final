@@ -7,9 +7,8 @@ import {
 } from "./favoriteMealsStorage";
 import { getMealRecipe } from "./mealRecipeUtils";
 import { readCurrentMealPlan } from "./mealPlan";
-import MealMindLogo from "./MealMindLogo";
-import MealNutrition from "./MealNutrition";
-import "./mealSuggestion.css";
+import logo from "../Pages/logo.png";
+import "./style.css";
 
 const navItems = [
   { name: "Home", icon: "⌂" },
@@ -110,7 +109,9 @@ function MealSuggestion({ onNavigate }) {
   return (
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
-        <MealMindLogo />
+        <div className="meal-logo">
+          <img className="meal-logo-image" src={logo} alt="MealMind" />
+        </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
@@ -183,12 +184,9 @@ function MealSuggestion({ onNavigate }) {
                 <span className="suggestion-category">{meal.category}</span>
                 <h2>{meal.name}</h2>
                 <div className="suggestion-meal-meta">
-                  <p className="suggestion-calories">Cost: ₱{meal.price}</p>
-                  <MealNutrition
-                    align="right"
-                    meal={recipe}
-                    mealType={meal.category}
-                  />
+                  <p className="suggestion-calories">
+                    Cost: ₱{meal.price}{recipe.calories ? ` · ${recipe.calories} kcal` : ""}
+                  </p>
                 </div>
                 {availableIngredients.size > 0 && (
                   <p className="suggestion-match">
