@@ -7,7 +7,6 @@ import {
 } from "./mealPlan";
 import { getMealRecipe } from "./mealRecipeUtils";
 import "./style.css";
-import logo from "../Pages/logo.png";
 
 const navItems = [
   { name: "Home", icon: "⌂" },

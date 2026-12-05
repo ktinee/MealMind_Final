@@ -1,12 +1,17 @@
 
 import React, { useState } from "react";
-import {  MAIN_INGREDIENT_CATEGORIES,  RECIPES_BY_MEAL, getAllRecipe} from "./AllRecipe";
+import {
+  MAIN_INGREDIENT_CATEGORIES,
+  RECIPES_BY_MEAL,
+  getAllRecipe
+} from "./AllRecipe";
+import { saveMealPlan } from "./mealPlan";
 import {
   createMealPlanId,
-  saveMealPlan,
   saveMealPlanSnapshot
 } from "./mealPlan";
 import logo from "../Pages/logo.png";
+import MealNutrition from "./MealNutrition";
 import "./style.css";
 
 const navItems = [
@@ -103,12 +108,12 @@ const getDailyPlan = (budgetKey, preferences, groceries) => {
   return null;
 };
 
-function MealPlanner({ onNavigate }) {
+function MealPlanner({ onNavigate, initialDate }) {
   const [planType, setPlanType] = useState("Daily");
   const [budget, setBudget] = useState("100-300");
 
   const [startDate, setStartDate] = useState(
-    new Date().toLocaleDateString("en-CA")
+    initialDate || new Date().toLocaleDateString("en-CA")
   );
 
   const [availableGroceries, setAvailableGroceries] = useState("");
@@ -247,6 +252,10 @@ function MealPlanner({ onNavigate }) {
                 name: meal.name,
                 price: meal.price,
                 calories: meal.calories,
+                protein: meal.protein,
+                carbs: meal.carbs,
+                fat: meal.fat,
+                servings: 1,
                 mainIngredient: meal.mainIngredient,
                 ingredients: meal.ingredients
               }
@@ -550,8 +559,14 @@ function MealPlanner({ onNavigate }) {
                             </span>
 
                             <span className="meal-price">
-                              ₱{item.meal.price} · {item.meal.calories} kcal
+                              ₱{item.meal.price}
                             </span>
+
+                            <MealNutrition
+                              align="right"
+                              meal={item.meal}
+                              mealType={item.type}
+                            />
                           </div>
 
                           <div className="meal-card-content">

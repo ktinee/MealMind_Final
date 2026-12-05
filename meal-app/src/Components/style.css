@@ -1135,6 +1135,77 @@
   }
 }
 
+/* MealNutrition */
+
+.meal-nutrition {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.meal-nutrition-button {
+  padding: 6px 9px;
+  border: 1px solid #ded2ef;
+  border-radius: 20px;
+  background: #f2ebff;
+  color: #7045b2;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meal-nutrition-button:hover {
+  background: #dfd0f7;
+}
+
+.meal-nutrition-button:focus-visible {
+  outline: 2px solid #9874c7;
+  outline-offset: 2px;
+}
+
+.meal-nutrition-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 185px;
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #eee7f5;
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 6px 20px #38245124;
+  color: #756981;
+  font-size: 11px;
+  text-align: left;
+}
+
+.meal-nutrition--right .meal-nutrition-tooltip {
+  right: 0;
+  left: auto;
+}
+
+.meal-nutrition:hover .meal-nutrition-tooltip,
+.meal-nutrition:focus-within .meal-nutrition-tooltip {
+  display: flex;
+}
+
+.meal-nutrition .meal-nutrition-tooltip > strong {
+  color: #49365f;
+  font-size: 11px;
+}
+
+.meal-nutrition .meal-nutrition-tooltip > span {
+  color: #756981;
+  font-size: 11px;
+  font-weight: normal;
+}
+
+
 /* Shopping List */
 
 .shopping-list-page {

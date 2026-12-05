@@ -5,7 +5,7 @@ import {
   loadPantry,
   savePantry
 } from "./mealPlan";
-import "./shoppingList.css";
+import "./style.css";
 
 const getPantryKey = () => getMealMindStorageKey("mealMindPantry");
 const getPantrySyncedKey = () => getMealMindStorageKey("mealMindPantrySynced");

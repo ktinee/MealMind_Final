@@ -9,8 +9,8 @@ import {
   loadMealPlans
 } from "./mealPlan";
 import PantryTracker from "./Pantry tracker";
-import MealMindLogo from "./MealMindLogo";
-import "./shoppingList.css";
+import logo from "../Pages/logo.png";
+import "./style.css";
 
 const SHOPPING_CHECKED_KEY = getMealMindStorageKey("mealMindShoppingChecked");
 const MEAL_TYPES = ["Breakfast", "Lunch", "Snack", "Dinner"];
@@ -178,7 +178,9 @@ function ShoppingList({ onNavigate }) {
   return (
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
-        <MealMindLogo />
+        <div className="meal-logo">
+          <img className="meal-logo-image" src={logo} alt="MealMind" />
+        </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
