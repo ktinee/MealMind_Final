@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
   archiveCurrentMealPlan,
+  createMealPlanId,
   readMealPlanHistory,
   loadMealPlans,
+  saveMealPlan,
+  saveMealPlanSnapshot,
   toDateInputValue
 } from "./mealPlan";
 import { getMealRecipe } from "./mealRecipeUtils";
+import MealNutrition from "./MealNutrition";
 import "./style.css";
 
 const navItems = [
@@ -35,6 +39,9 @@ function formatPlanDate(dateKey) {
 function MealHistory({ onNavigate }) {
   const [pastDays, setPastDays] = useState([]);
   const [activePage, setActivePage] = useState("Meal History");
+  const [reuseError, setReuseError] = useState("");
+  const [reuseErrorDayId, setReuseErrorDayId] = useState("");
+  const [isReusing, setIsReusing] = useState(false);
 
   useEffect(() => {
     archiveCurrentMealPlan();
@@ -84,6 +91,38 @@ function MealHistory({ onNavigate }) {
   const handleNavigation = page => {
     setActivePage(page);
     if (onNavigate) onNavigate(page);
+  };
+
+  const reuseHistoryDay = async day => {
+    if (isReusing) return;
+
+    const planId = createMealPlanId();
+    const today = toDateInputValue(new Date());
+    const reusedMeals = Object.fromEntries(
+      day.meals.map(({ type, ...meal }) => [type, meal])
+    );
+    const newPlan = {
+      planId,
+      planType: "Daily",
+      mealPlan: { [today]: reusedMeals }
+    };
+
+    setIsReusing(true);
+    setReuseError("");
+    setReuseErrorDayId(day.id);
+    try {
+      await saveMealPlan(planId, newPlan, false);
+      saveMealPlanSnapshot(newPlan, planId);
+      handleNavigation("Generated Meal Plans");
+    } catch (error) {
+      setReuseError(
+        error instanceof Error
+          ? error.message
+          : "Unable to reuse this meal plan. Please try again."
+      );
+    } finally {
+      setIsReusing(false);
+    }
   };
 
   return (
@@ -151,10 +190,27 @@ function MealHistory({ onNavigate }) {
                   </span>
                   <h2>{formatPlanDate(day.dateKey)}</h2>
                 </div>
-                <span className="past-meal-history-count">
-                  {day.meals.length} {day.meals.length === 1 ? "meal" : "meals"}
-                </span>
+                <div className="past-meal-history-day-actions">
+                  <span className="past-meal-history-count">
+                    {day.meals.length} {day.meals.length === 1 ? "meal" : "meals"}
+                  </span>
+                  <button
+                    className="past-meal-history-reuse-button"
+                    disabled={isReusing}
+                    onClick={() => reuseHistoryDay(day)}
+                    type="button"
+                  >
+                    {isReusing && reuseErrorDayId === day.id
+                      ? "Adding..."
+                      : "Reuse this day"}
+                  </button>
+                </div>
               </header>
+              {reuseErrorDayId === day.id && reuseError && (
+                <p className="past-meal-reuse-error" role="alert">
+                  {reuseError}
+                </p>
+              )}
               <div className="past-meal-history-meals">
                 {day.meals.map(meal => {
                   const recipe = getMealRecipe(meal, meal.type);
@@ -170,9 +226,7 @@ function MealHistory({ onNavigate }) {
                       />
                       <span>{meal.type}</span>
                       <strong>{meal.name}</strong>
-                      {(meal.calories ?? recipe.calories)
-                        ? <small>{meal.calories ?? recipe.calories} kcal</small>
-                        : null}
+                      <MealNutrition meal={meal} mealType={meal.type} />
                       <details>
                         <summary>View recipe</summary>
                         <h3>{recipe.name}</h3>
