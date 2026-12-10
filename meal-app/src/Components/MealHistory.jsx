@@ -226,23 +226,25 @@ function MealHistory({ onNavigate }) {
                       />
                       <span>{meal.type}</span>
                       <strong>{meal.name}</strong>
-                      <MealNutrition meal={meal} mealType={meal.type} />
-                      <details>
-                        <summary>View recipe</summary>
-                        <h3>{recipe.name}</h3>
-                        <p>Ingredients</p>
-                        <ul>
-                          {recipe.ingredients.map((ingredient, index) => (
-                            <li key={`${ingredient}-${index}`}>{ingredient}</li>
-                          ))}
-                        </ul>
-                        <p>Instructions</p>
-                        <ol>
-                          {recipe.steps.map((step, index) => (
-                            <li key={`${index}-${step}`}>{step}</li>
-                          ))}
-                        </ol>
-                      </details>
+                      <div className="past-meal-history-controls">
+                        <details>
+                          <summary>View recipe</summary>
+                          <h3>{recipe.name}</h3>
+                          <p>Ingredients</p>
+                          <ul>
+                            {recipe.ingredients.map((ingredient, index) => (
+                              <li key={`${ingredient}-${index}`}>{ingredient}</li>
+                            ))}
+                          </ul>
+                          <p>Instructions</p>
+                          <ol>
+                            {recipe.steps.map((step, index) => (
+                              <li key={`${index}-${step}`}>{step}</li>
+                            ))}
+                          </ol>
+                        </details>
+                        <MealNutrition meal={meal} mealType={meal.type} />
+                      </div>
                     </article>
                   );
                 })}

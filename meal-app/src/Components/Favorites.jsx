@@ -3,6 +3,7 @@ import {
   readFavoriteMeals,
   removeFavoriteMeal
 } from "./favoriteMealsStorage";
+import MealNutrition from "./MealNutrition";
 import "./style.css";
 import logo from "../Pages/logo.png";
 
@@ -85,23 +86,29 @@ function Favorites({ onNavigate }) {
                     {meal.calories && meal.price ? " · " : ""}
                     {meal.price ? `₱${meal.price}` : ""}
                   </p>
-                  {Array.isArray(meal.ingredients) && meal.ingredients.length > 0 && (
-                    <details>
-                      <summary>View recipe</summary>
-                      <strong>Ingredients</strong>
-                      <ul>
-                        {meal.ingredients.map((ingredient, index) => (
-                          <li key={`${ingredient}-${index}`}>{ingredient}</li>
-                        ))}
-                      </ul>
-                      <strong>Instructions</strong>
-                      <ol>
-                        {(meal.steps || []).map((step, index) => (
-                          <li key={`${index}-${step}`}>{step}</li>
-                        ))}
-                      </ol>
-                    </details>
-                  )}
+                  <div className="favorites-card-controls">
+                    {Array.isArray(meal.ingredients) && meal.ingredients.length > 0 && (
+                      <details>
+                        <summary>View recipe</summary>
+                        <strong>Ingredients</strong>
+                        <ul>
+                          {meal.ingredients.map((ingredient, index) => (
+                            <li key={`${ingredient}-${index}`}>{ingredient}</li>
+                          ))}
+                        </ul>
+                        <strong>Instructions</strong>
+                        <ol>
+                          {(meal.steps || []).map((step, index) => (
+                            <li key={`${index}-${step}`}>{step}</li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
+                    <MealNutrition
+                      meal={meal}
+                      mealType={meal.category || meal.type}
+                    />
+                  </div>
                   <button
                     aria-label={`Remove ${meal.name} from favorites`}
                     className="favorites-remove"

@@ -918,7 +918,12 @@
   border: 1px solid #f0ecf4;
   border-radius: 13px;
   padding: 12px;
-  overflow: hidden;
+  overflow: visible;
+}
+
+.meal-history-meal:hover,
+.meal-history-meal:focus-within {
+  z-index: 2;
 }
 
 .meal-history-meal-image {
@@ -952,6 +957,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.meal-history-meal-actions > .meal-nutrition {
+  align-self: center;
 }
 
 .meal-history-favorite-button {
@@ -1140,8 +1149,11 @@
 .meal-nutrition {
   position: relative;
   z-index: 3;
-  display: inline-flex;
+  display: flex;
+  justify-content: flex-end;
+  align-self: flex-end;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .meal-nutrition-button {
@@ -2155,6 +2167,17 @@
   font-weight: 600;
 }
 
+.suggestion-card-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.suggestion-card-controls .suggestion-recipe-button {
+  margin-top: 0;
+}
+
 .suggestion-recipe {
   border-top: 1px solid #eee9f5;
   color: #6f6878;
@@ -2260,16 +2283,23 @@
 }
 
 .favorites-card {
-  overflow: hidden;
+  position: relative;
+  overflow: visible;
   border: 1px solid #eee9f5;
   border-radius: 15px;
   background: #fff;
+}
+
+.favorites-card:hover,
+.favorites-card:focus-within {
+  z-index: 2;
 }
 
 .favorites-card > img {
   display: block;
   width: 100%;
   height: 165px;
+  border-radius: 14px 14px 0 0;
   object-fit: cover;
   background: #eee9f5;
 }
@@ -2299,6 +2329,23 @@
 
 .favorites-card-content details {
   margin-top: 10px;
+}
+
+.favorites-card-controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.favorites-card-controls details {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.favorites-card-controls > .meal-nutrition {
+  align-self: flex-start;
 }
 
 .favorites-card-content details summary {
@@ -2587,6 +2634,23 @@
   color: #6f6878;
   font-size: 11px;
   line-height: 1.6;
+}
+
+.past-meal-history-controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.past-meal-history-controls details {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.past-meal-history-controls > .meal-nutrition {
+  align-self: flex-start;
 }
 
 .past-meal-history-meal summary {
