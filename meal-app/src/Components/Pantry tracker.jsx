@@ -169,7 +169,7 @@ function PantryTracker({ onClose }) {
         </header>
 
         <div className="pantry-overview">
-          <p className="pantry-intro">A simple view of everything at home.</p>
+          <p className="pantry-intro">A view of your grocery inventory.</p>
           <div className="pantry-summary" aria-label="Pantry summary">
             <div>
               <strong>{pantry.length}</strong>

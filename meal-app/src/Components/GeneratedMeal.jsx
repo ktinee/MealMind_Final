@@ -447,7 +447,6 @@ function MealPlanHistory({ onNavigate }) {
                               />
                               <span>{type}</span>
                               <strong>{meal.name}</strong>
-                              <MealNutrition meal={meal} mealType={meal.type} />
                               <div className="meal-history-meal-actions">
                                 <button
                                   aria-label={`${isFavorite(meal, type) ? "Remove" : "Add"} ${meal.name} ${isFavorite(meal, type) ? "from" : "to"} favorites`}
@@ -484,6 +483,7 @@ function MealPlanHistory({ onNavigate }) {
                                     ? "Edit My Recipe"
                                     : "Add Your Recipe"}
                                 </button>
+                                <MealNutrition meal={meal} mealType={meal.type} />
                               </div>
                               {openRecipe === recipeId && (
                                 <div className="meal-history-recipe">

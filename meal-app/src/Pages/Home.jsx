@@ -1,19 +1,23 @@
+
 import React, { useEffect, useState } from "react";
 import Profile from "./Profile";
-import logo from './logo.png';
 import MealPlanner from "../Components/Meal Planner";
 import MealPlanHistory from "../Components/GeneratedMeal";
 import PastMealHistory from "../Components/MealHistory";
 import ShoppingList from "../Components/ShoppingList";
 import MealSuggestion from "../Components/Meal Suggestion";
 import Favorites from "../Components/Favorites";
+import logo from "../Pages/logo.png";
+import MealNutrition, {
+  calculateMealNutrition
+} from "../Components/MealNutrition";
 import { RECIPES_BY_MEAL } from "../Components/AllRecipe";
 import {
   loadMealPlans,
   loadMostGeneratedMeals,
+  toDateInputValue,
   readCurrentMealPlan,
-  readMealPlanHistory,
-  toDateInputValue
+  readMealPlanHistory
 } from "../Components/mealPlan";
 import {
   readFavoriteMeals,
@@ -64,6 +68,35 @@ function mergeMealPlans(primaryPlans, fallbackPlans) {
   return [...plansById.values()];
 }
 
+function getCalendarDays(month) {
+  const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+  const mondayOffset = (firstOfMonth.getDay() + 6) % 7;
+  const daysInMonth = new Date(
+    month.getFullYear(),
+    month.getMonth() + 1,
+    0
+  ).getDate();
+  const cellCount = Math.ceil((mondayOffset + daysInMonth) / 7) * 7;
+  const calendarStart = new Date(
+    month.getFullYear(),
+    month.getMonth(),
+    1 - mondayOffset
+  );
+
+  return Array.from({ length: cellCount }, (_, index) => {
+    const date = new Date(
+      calendarStart.getFullYear(),
+      calendarStart.getMonth(),
+      calendarStart.getDate() + index
+    );
+    return {
+      date,
+      dateKey: toDateInputValue(date),
+      isCurrentMonth: date.getMonth() === month.getMonth()
+    };
+  });
+}
+
 const navigation = [
   { name: "Home", icon: "⌂" },
   { name: "Meal Planner", icon: "▦" },
@@ -78,12 +111,23 @@ function Home({ onNavigate, initialPage = "Home" }) {
   const [activePage, setActivePage] = useState(initialPage);
   const [activeCategory, setActiveCategory] = useState("All");
   const [favorites, setFavorites] = useState(readFavoriteMeals);
+  const [search, setSearch] = useState("");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [openMealRecipe, setOpenMealRecipe] = useState(null);
   const [openRecommendationRecipe, setOpenRecommendationRecipe] = useState(null);
   const [mealPlans, setMealPlans] = useState(readLocalMealPlans);
   const [mostGeneratedMeal, setMostGeneratedMeal] = useState(null);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  });
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() =>
+    toDateInputValue(new Date())
+  );
   const username = getSessionUsername();
+  const today = new Date();
+  const todayKey = toDateInputValue(today);
+  const weekday = today.toLocaleDateString("en-US", { weekday: "long" });
 
   useEffect(() => {
     if (activePage !== "Home") return undefined;
@@ -107,11 +151,8 @@ function Home({ onNavigate, initialPage = "Home" }) {
     return () => {
       active = false;
     };
-  }, [activePage]);
+  }, [activePage, todayKey]);
 
-  const today = new Date();
-  const todayKey = toDateInputValue(today);
-  const weekday = today.toLocaleDateString("en-US", { weekday: "long" });
   const planForToday = mealPlans
     .map(plan => ({
       day: plan.mealPlan?.[todayKey] || plan.mealPlan?.[weekday],
@@ -124,23 +165,66 @@ function Home({ onNavigate, initialPage = "Home" }) {
     const recipe = plannedMeal?.name
       ? getMealRecipe(plannedMeal, category)
       : null;
+    const nutrition = plannedMeal?.name
+      ? calculateMealNutrition(plannedMeal, category)
+      : { calories: 0, protein: 0, carbs: 0, fat: 0 };
     return {
       category,
       name: plannedMeal?.name || "No meal planned",
-      calories: plannedMeal?.calories ?? recipe?.calories ?? 0,
+      calories: nutrition.calories,
       price: plannedMeal?.price ?? recipe?.estimatedPrice ?? 0,
       isPlanned: Boolean(plannedMeal?.name),
+      hasNutrition: Boolean(plannedMeal?.name),
       image: recipe?.image || plannedMeal?.image || "",
-      recipe
+      recipe,
+      macros: {
+        protein: nutrition.protein,
+        carbs: nutrition.carbs,
+        fat: nutrition.fat
+      }
     };
   });
 
   const totalCalories = dailyMeals.reduce(
     (total, meal) => total + Number(meal.calories || 0), 0
   );
+  const totalMacros = dailyMeals.reduce((total, meal) => ({
+    protein: total.protein + meal.macros.protein,
+    carbs: total.carbs + meal.macros.carbs,
+    fat: total.fat + meal.macros.fat
+  }), { protein: 0, carbs: 0, fat: 0 });
   const totalEstimatedCost = dailyMeals.reduce(
     (total, meal) => total + Number(meal.price || 0), 0
   );
+  const plannedMealCount = dailyMeals.filter(meal => meal.isPlanned).length;
+  const mealCountsByDate = new Map();
+  const mealNamesByDate = new Map();
+  mealPlans.forEach(plan => {
+    Object.entries(plan.mealPlan || {}).forEach(([dateKey, day]) => {
+      if (!day || typeof day !== "object" || Array.isArray(day)) return;
+      const names = ["Breakfast", "Lunch", "Snack", "Dinner"].flatMap(
+        category => day[category]?.name
+          ? [`${category}: ${day[category].name}`]
+          : []
+      );
+      if (names.length) {
+        mealCountsByDate.set(
+          dateKey,
+          (mealCountsByDate.get(dateKey) || 0) + names.length
+        );
+        mealNamesByDate.set(dateKey, [
+          ...(mealNamesByDate.get(dateKey) || []),
+          ...names
+        ]);
+      }
+    });
+  });
+  const calendarDays = getCalendarDays(calendarMonth);
+  const calendarMonthLabel = calendarMonth.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric"
+  });
+  const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const featuredMeal = mostGeneratedMeal
     ? meals.find(meal =>
         meal.category === mostGeneratedMeal.category &&
@@ -177,9 +261,15 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
   const categories = ["All", "Breakfast", "Lunch", "Snack", "Dinner"];
 
-  const matchingMeals = meals.filter(meal =>
-    activeCategory === "All" || meal.category === activeCategory
-  );
+  const matchingMeals = meals.filter(meal => {
+    const matchesCategory =
+      activeCategory === "All" || meal.category === activeCategory;
+
+    const matchesSearch =
+      meal.name.toLowerCase().includes(search.toLowerCase());
+
+    return matchesCategory && matchesSearch;
+  });
   const filteredMeals = activeCategory === "All"
     ? categories.slice(1).flatMap(category =>
         matchingMeals
@@ -247,7 +337,10 @@ function Home({ onNavigate, initialPage = "Home" }) {
   if (activePage === "Meal Planner") {
     return (
       <>
-        <MealPlanner onNavigate={handleNavigation} />
+        <MealPlanner
+          initialDate={selectedCalendarDate}
+          onNavigate={handleNavigation}
+        />
         {renderProfile()}
       </>
     );
@@ -303,7 +396,6 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
       {/* SIDEBAR */}
       <aside className="meal-sidebar">
-
         <div className="meal-logo">
           <img className="meal-logo-image" src={logo} alt="MealMind" />
         </div>
@@ -357,76 +449,242 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
         </header>
 
-        {/* WELCOME AND CALORIES */}
-        <div className="welcome-grid">
-
-          <div className="welcome-card">
-            <div className="favorite-meal-heading">
-              <span className="welcome-icon"></span>
-              <p>MOST GENERATED MEAL</p>
-            </div>
-            <div className="favorite-meal-content">
-              {featuredMeal && (
-                <img
-                  alt={featuredMeal.name}
-                  className="favorite-meal-image"
-                  loading="lazy"
-                  src={featuredMeal.image}
-                />
-              )}
-              <div className="favorite-meal-info">
-                <h1>{mostGeneratedMeal?.name || "No generated meals yet"}</h1>
-                {mostGeneratedMeal ? (
-                  <span>
-                    {mostGeneratedMeal.category} ·                     {mostGeneratedMeal.count}{" "}
-                    {mostGeneratedMeal.count === 1 ? "point" : "points"}
-                    {featuredRecipe ? ` · ${featuredRecipe.calories} kcal` : ""}
-                  </span>
-                ) : (
-                  <span>Generate and save a meal plan to see your most chosen meal.</span>
-                )}
+        <div className="home-overview-grid">
+          <section aria-label="Meal plan calendar" className="home-calendar-card">
+            <header className="home-calendar-header">
+              <div>
+                <p className="home-widget-eyebrow">YOUR SCHEDULE</p>
+                <h2>Meal calendar</h2>
               </div>
+              <div className="home-calendar-controls">
+                <button
+                  aria-label="Previous month"
+                  onClick={() => setCalendarMonth(current =>
+                    new Date(current.getFullYear(), current.getMonth() - 1, 1)
+                  )}
+                  type="button"
+                >
+                  ‹
+                </button>
+                <button
+                  aria-label="Next month"
+                  onClick={() => setCalendarMonth(current =>
+                    new Date(current.getFullYear(), current.getMonth() + 1, 1)
+                  )}
+                  type="button"
+                >
+                  ›
+                </button>
+              </div>
+            </header>
+            <p className="home-calendar-month">{calendarMonthLabel}</p>
+            <div aria-hidden="true" className="home-calendar-grid home-calendar-weekdays">
+              {weekdayLabels.map(day => <span key={day}>{day}</span>)}
             </div>
+            <div aria-label={`${calendarMonthLabel} meal plan dates`} className="home-calendar-grid">
+              {calendarDays.map(({ date, dateKey, isCurrentMonth }) => {
+                const plannedCount = mealCountsByDate.get(dateKey) || 0;
+                const plannedMeals = mealNamesByDate.get(dateKey) || [];
+                const isToday = dateKey === todayKey;
+                return (
+                  <button
+                    aria-label={`${date.toLocaleDateString(undefined, {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric"
+                    })}${plannedMeals.length
+                      ? `, ${plannedMeals.join(", ")}`
+                      : ", no generated meals planned"}`}
+                    aria-pressed={selectedCalendarDate === dateKey}
+                    className={`home-calendar-day${isCurrentMonth ? "" : " is-outside-month"}${isToday ? " is-today" : ""}${plannedCount ? " has-meals" : ""}${selectedCalendarDate === dateKey ? " is-selected" : ""}`}
+                    key={dateKey}
+                    onClick={() => setSelectedCalendarDate(dateKey)}
+                    title={plannedCount ? `${plannedCount} meals planned` : undefined}
+                    type="button"
+                  >
+                    <span>{date.getDate()}</span>
+                    {plannedCount > 0 && (
+                      <span aria-hidden="true" className="home-calendar-meal-count">
+                        {plannedCount}
+                      </span>
+                    )}
+                    <span className="home-calendar-meal-popover" role="tooltip">
+                      <span className="home-calendar-popover-heading">
+                        <span className="home-calendar-popover-date">
+                          <small>MEALS ON</small>
+                          <strong>
+                            {date.toLocaleDateString(undefined, {
+                              month: "long",
+                              day: "numeric"
+                            })}
+                          </strong>
+                        </span>
+                        {plannedMeals.length > 0 && (
+                          <span className="home-calendar-popover-count">
+                            {plannedMeals.length}
+                          </span>
+                        )}
+                      </span>
+                      {plannedMeals.length ? (
+                        <span className="home-calendar-popover-meals">
+                          {plannedMeals.map((meal, index) => {
+                            const [category, ...nameParts] = meal.split(": ");
+                            return (
+                              <span
+                                className="home-calendar-popover-meal"
+                                key={`${dateKey}-${index}-${meal}`}
+                              >
+                                <span className="home-calendar-popover-category">
+                                  {category}
+                                </span>
+                                <span className="home-calendar-popover-name">
+                                  {nameParts.join(": ")}
+                                </span>
+                              </span>
+                            );
+                          })}
+                        </span>
+                      ) : (
+                        <span className="home-calendar-popover-empty">
+                          No generated meals planned
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="home-dashboard-right">
+            <div className="home-highlights-grid">
+              <section className="welcome-card">
+                <div className="favorite-meal-heading">
+                  <p>MOST GENERATED MEAL</p>
+                </div>
+                <div className="favorite-meal-content">
+                  {featuredMeal && (
+                    <img
+                      alt={featuredMeal.name}
+                      className="favorite-meal-image"
+                      loading="lazy"
+                      src={featuredMeal.image}
+                    />
+                  )}
+                  <div className="favorite-meal-info">
+                    <h1>{mostGeneratedMeal?.name || "No generated meals yet"}</h1>
+                    {mostGeneratedMeal ? (
+                      <>
+                        <span>
+                          {mostGeneratedMeal.category} · {mostGeneratedMeal.count}{" "}
+                          {mostGeneratedMeal.count === 1 ? "point" : "points"}
+                        </span>
+                        {featuredRecipe && (
+                          <MealNutrition
+                            align="left"
+                            meal={featuredRecipe}
+                            mealType={mostGeneratedMeal.category}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <span>Generate and save a meal plan to see your most chosen meal.</span>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section className="cost-card">
+                <div className="cost-card-heading">
+                  <span aria-hidden="true"></span>
+                  <p>ESTIMATED MEAL COST</p>
+                </div>
+                <h1>₱{totalEstimatedCost.toLocaleString()}</h1>
+                <p className="cost-card-description">
+                  Total for today's generated meals
+                </p>
+              </section>
+            </div>
+
+            <section aria-label="Today's nutrition summary" className="calorie-card home-nutrition-card">
+              <div className="home-nutrition-heading">
+                <div className="calorie-top">
+                  <p>DAILY NUTRITION SUMMARY</p>
+                </div>
+                <span className="home-nutrition-meal-count">
+                  {plannedMealCount} of 4 meals planned
+                </span>
+              </div>
+              <div className="home-nutrition-summary">
+                <div>
+                  <span>Calories</span>
+                  <strong>{totalCalories.toLocaleString()}</strong>
+                  <small>kcal</small>
+                </div>
+                <div>
+                  <span>Protein</span>
+                  <strong>{totalMacros.protein}</strong>
+                  <small>g</small>
+                </div>
+                <div>
+                  <span>Carbs</span>
+                  <strong>{totalMacros.carbs}</strong>
+                  <small>g</small>
+                </div>
+                <div>
+                  <span>Fat</span>
+                  <strong>{totalMacros.fat}</strong>
+                  <small>g</small>
+                </div>
+              </div>
+              <div
+                aria-label="Estimated nutrition by meal"
+                className="home-nutrition-breakdown"
+                role="table"
+              >
+                <div className="home-nutrition-column-headings" role="row">
+                  <span role="columnheader">Meal</span>
+                  <span role="columnheader">kcal</span>
+                  <span role="columnheader">Protein</span>
+                  <span role="columnheader">Carbs</span>
+                  <span role="columnheader">Fat</span>
+                </div>
+                {dailyMeals.map(meal => (
+                  <div
+                    className="home-nutrition-row"
+                    key={meal.category}
+                    role="row"
+                  >
+                    <span role="rowheader">{meal.category}</span>
+                    <span role="cell">
+                      {meal.hasNutrition ? meal.calories : "—"}
+                    </span>
+                    <span role="cell">
+                      {meal.hasNutrition ? `${meal.macros.protein}g` : "—"}
+                    </span>
+                    <span role="cell">
+                      {meal.hasNutrition ? `${meal.macros.carbs}g` : "—"}
+                    </span>
+                    <span role="cell">
+                      {meal.hasNutrition ? `${meal.macros.fat}g` : "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="home-nutrition-note">
+                Per one-person serving. Macro values are rough estimates from recipe ingredients and calories; actual portions vary.
+              </p>
+            </section>
           </div>
-
-          <div className="calorie-card">
-            <div className="calorie-top">
-              <span></span>
-              <p>DAILY CALORIES</p>
-            </div>
-
-            <h1>{totalCalories.toLocaleString()}</h1>
-            <p className="calorie-description">
-              Total calories from today's generated meals
-            </p>
-
-            <div className="calorie-progress">
-              <div></div>
-            </div>
-          </div>
-
-          <div className="cost-card">
-            <div className="cost-card-heading">
-              <span></span>
-              <p>ESTIMATED MEAL COST</p>
-            </div>
-            <h1>₱{totalEstimatedCost.toLocaleString()}</h1>
-            <p className="cost-card-description">
-              Total for today's generated meals
-            </p>
-          </div>
-
         </div>
 
-        {/* TODAY'S MEAL PLAN */}
-        <div className="meal-section">
-
+        <section className="meal-section home-today-plan-section">
           <div className="section-title">
             <div>
               <h2>Today's Meal Plan</h2>
               <p>Your meals scheduled for today</p>
             </div>
-
             <div className="meal-section-actions">
               <button
                 className="view-btn"
@@ -436,17 +694,13 @@ function Home({ onNavigate, initialPage = "Home" }) {
               </button>
             </div>
           </div>
-
           <div className="daily-meal-grid">
-
-            {dailyMeals.map((meal) => (
+            {dailyMeals.map(meal => (
               <div className="daily-card" key={meal.category}>
-
                 <div className="daily-card-top">
                   <span>{meal.category}</span>
                   <span className="meal-check">{meal.isPlanned ? "Done" : ""}</span>
                 </div>
-
                 {meal.isPlanned && (
                   <img
                     alt={meal.name}
@@ -456,29 +710,37 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   />
                 )}
                 <h3>{meal.name}</h3>
-
-                <p>
-                  {meal.isPlanned
-                    ? `${meal.calories} kcal`
-                    : "Add a meal in Meal Planner"}
-                </p>
-
+                {!meal.isPlanned && (
+                  <p>Add a meal in Meal Planner</p>
+                )}
                 {meal.isPlanned && (
                   <>
-                    <button
-                      aria-expanded={openMealRecipe === meal.category}
-                      className="daily-recipe-button"
-                      onClick={() =>
-                        setOpenMealRecipe(current =>
-                          current === meal.category ? null : meal.category
-                        )
-                      }
-                      type="button"
-                    >
-                      {openMealRecipe === meal.category
-                        ? "Hide Recipe"
-                        : "View Recipe"}
-                    </button>
+                    <div className="daily-meal-controls">
+                      <button
+                        aria-expanded={openMealRecipe === meal.category}
+                        className="daily-recipe-button"
+                        onClick={() =>
+                          setOpenMealRecipe(current =>
+                            current === meal.category ? null : meal.category
+                          )
+                        }
+                        type="button"
+                      >
+                        {openMealRecipe === meal.category
+                          ? "Hide Recipe"
+                          : "View Recipe"}
+                      </button>
+                      <MealNutrition
+                        meal={{
+                          ...meal.recipe,
+                          calories: meal.calories,
+                          protein: meal.macros.protein,
+                          carbs: meal.macros.carbs,
+                          fat: meal.macros.fat
+                        }}
+                        mealType={meal.category}
+                      />
+                    </div>
                     {openMealRecipe === meal.category && (
                       <div className="daily-recipe-details">
                         <strong>Ingredients</strong>
@@ -497,14 +759,12 @@ function Home({ onNavigate, initialPage = "Home" }) {
                     )}
                   </>
                 )}
-
               </div>
             ))}
-
           </div>
+        </section>
 
-        </div>
-
+        {/* MEAL RECOMMENDATIONS */}
         <div className="meal-section">
 
           <div className="section-title">
@@ -521,7 +781,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
             </button>
           </div>
 
-
+          {/* CATEGORY BUTTONS */}
           <div className="meal-filter">
 
             {categories.map(category => (
@@ -538,7 +798,16 @@ function Home({ onNavigate, initialPage = "Home" }) {
 
           </div>
 
+          {/* SEARCH */}
+          <input
+            className="meal-search"
+            type="text"
+            placeholder="Search your favorite meals..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
 
+          {/* RECOMMENDED MEALS */}
           <div className="recommended-grid">
 
             {filteredMeals.map(meal => (
@@ -569,22 +838,25 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   <h3>{meal.name}</h3>
 
                   <div className="recommend-bottom">
-                  <span>{meal.calories} kcal</span>
-
                     <button
-                    aria-expanded={openRecommendationRecipe === meal.id}
-                    onClick={() =>
-                      setOpenRecommendationRecipe(current =>
-                        current === meal.id ? null : meal.id
-                      )
-                    }
-                    type="button"
-                  >
-                    {openRecommendationRecipe === meal.id
-                      ? "Hide Recipe"
-                      : "View Recipe →"}
-                  </button>
-                </div>
+                      aria-expanded={openRecommendationRecipe === meal.id}
+                      className="recommend-recipe-button"
+                      onClick={() =>
+                        setOpenRecommendationRecipe(current =>
+                          current === meal.id ? null : meal.id
+                        )
+                      }
+                      type="button"
+                    >
+                      {openRecommendationRecipe === meal.id
+                        ? "Hide Recipe"
+                        : "View Recipe →"}
+                    </button>
+                    <MealNutrition
+                      meal={meal}
+                      mealType={meal.category}
+                    />
+                  </div>
 
                 {openRecommendationRecipe === meal.id && (
                   <div className="daily-recipe-details">

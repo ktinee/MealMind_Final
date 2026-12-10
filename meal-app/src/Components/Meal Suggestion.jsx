@@ -8,6 +8,7 @@ import {
 import { getMealRecipe } from "./mealRecipeUtils";
 import { readCurrentMealPlan } from "./mealPlan";
 import logo from "../Pages/logo.png";
+import MealNutrition from "./MealNutrition";
 import "./style.css";
 
 const navItems = [
@@ -193,16 +194,19 @@ function MealSuggestion({ onNavigate }) {
                     You have {meal.availableCount} of {meal.ingredients.length} ingredients
                   </p>
                 )}
-                <button
-                  aria-expanded={isOpen}
-                  className="suggestion-recipe-button"
-                  onClick={() =>
-                    setOpenRecipe(current => current === meal.name ? null : meal.name)
-                  }
-                  type="button"
-                >
-                  {isOpen ? "Hide Recipe" : "View Recipe"}
-                </button>
+                <div className="suggestion-card-controls">
+                  <button
+                    aria-expanded={isOpen}
+                    className="suggestion-recipe-button"
+                    onClick={() =>
+                      setOpenRecipe(current => current === meal.name ? null : meal.name)
+                    }
+                    type="button"
+                  >
+                    {isOpen ? "Hide Recipe" : "View Recipe"}
+                  </button>
+                  <MealNutrition meal={meal} mealType={meal.category} />
+                </div>
                 {isOpen && (
                   <div className="suggestion-recipe">
                     <strong>Ingredients</strong>
