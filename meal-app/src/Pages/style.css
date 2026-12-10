@@ -1939,11 +1939,12 @@ button {
 
 
 /* Login and signup styles */
+
 .login-page {
-    --login-ink: #35254b;
-    --login-muted: #887b9b;
-    --login-green: #8054b8;
-    --login-green-dark: #633b98;
+    --login-ink: #223b31;
+    --login-muted: #78847b;
+    --login-green: #315d46;
+    --login-green-dark: #234a36;
 
     isolation: isolate;
     position: relative;
@@ -2060,7 +2061,7 @@ button {
 
     background: linear-gradient(
         90deg,
-        #8054b8,
+        #315d46,
         #b69ade 55%,
         #e4c9f5
     );
@@ -2081,7 +2082,6 @@ button {
 }
 
 /* Logo and Branding */
-
 .login-brand {
     display: flex;
     align-items: center;
@@ -2094,14 +2094,6 @@ button {
     font-weight: 700;
     letter-spacing: -0.8px;
     text-decoration: none;
-}
-
-.login-brand-image {
-    width: 180px;
-    max-width: 100%;
-    height: auto;
-    display: block;
-    object-fit: contain;
 }
 
 .brand-icon {
@@ -2118,6 +2110,14 @@ button {
     font-size: 25px;
     font-weight: 600;
     line-height: 1;
+}
+
+.login-logo {
+    display: block;
+    width: 176px;
+    max-width: 100%;
+    height: 104px;
+    object-fit: contain;
 }
 
 /* Login Heading */
@@ -2277,7 +2277,7 @@ button {
 .login-button:hover:not(:disabled) {
     transform: translateY(-2px);
 
-    background: linear-gradient(110deg, #633b98, #8054b8);
+    background: linear-gradient(110deg, #234a36, #315d46);
 
     box-shadow: 0 11px 22px rgba(117, 72, 169, 0.28);
 }
@@ -2395,6 +2395,7 @@ button {
         transition: none;
     }
 }
+
 
 .suggestion-page {
   flex: 1 1 auto;

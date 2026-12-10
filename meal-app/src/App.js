@@ -3,22 +3,15 @@ import Home from './Pages/Home';
 import Login from './Pages/Login';
 import Profile from './Pages/Profile';
 import Signup from './Pages/Signup';
+import { AppFeedback } from './Components/AppFeedback';
 
 const SESSION_KEY = 'mealmind_session';
 
 function getSessionUser() {
   try {
     const savedSession = window.localStorage.getItem(SESSION_KEY);
-    if (!savedSession) return null;
-
-    const session = JSON.parse(savedSession);
-    if (!session?.userId || !session?.sessionToken) {
-      window.localStorage.removeItem(SESSION_KEY);
-      return null;
-    }
-    return session;
+    return savedSession ? JSON.parse(savedSession) : null;
   } catch {
-    window.localStorage.removeItem(SESSION_KEY);
     return null;
   }
 }
@@ -28,6 +21,7 @@ function App() {
 
   return (
     <Router>
+      <AppFeedback />
       <Routes>
         <Route path="/" element={<Login />} />
         <Route
@@ -36,11 +30,15 @@ function App() {
         />
         <Route
           path="/signup"
-          element={sessionUser ? <Navigate to="/home" replace /> : <Signup />}
+          element={sessionUser ? <Navigate to="/login" replace /> : <Signup />}
         />
         <Route
           path="/home"
           element={sessionUser ? <Home /> : <Navigate to="/" replace />}
+        />
+        <Route
+          path="/favorites"
+          element={sessionUser ? <Home initialPage="Favorites" /> : <Navigate to="/" replace />}
         />
        
         <Route
