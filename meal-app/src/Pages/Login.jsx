@@ -1,7 +1,6 @@
-
 import { useState } from 'react';
-import './style.css';
 import logo from './logo.png';
+import './style.css';
 
 const SESSION_KEY = 'mealmind_session';
 
@@ -78,14 +77,18 @@ function Login() {
   return (
     <main className="login-page">
 
-      <div className="login-decoration decoration-one" aria-hidden="true"></div>
-      <div className="login-decoration decoration-two" aria-hidden="true"></div>
-      <div className="login-decoration decoration-three" aria-hidden="true"></div>
+      <div className="login-decoration decoration-one"></div>
+      <div className="login-decoration decoration-two"></div>
+      <div className="login-decoration decoration-three"></div>
 
       <div className="login-card">
 
         <a href="/" className="login-brand">
-          <img className="login-brand-image" src={logo} alt="MealMind" />
+          <img
+            alt="MealMind"
+            className="login-logo"
+            src={logo}
+          />
         </a>
 
         <div className="login-heading">
@@ -153,7 +156,7 @@ function Login() {
 
         <div className="login-register">
           Don't have an account?
-          <a href="/signup"> Create an account</a>
+          <a href="/Signup"> Create an account</a>
         </div>
 
 

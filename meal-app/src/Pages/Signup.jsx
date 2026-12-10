@@ -1,22 +1,30 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import './style.css';
 import logo from './logo.png';
+import './login.css';
 
-const API_BASE_URL = (
-  process.env.REACT_APP_API_URL || 'http://localhost:3001'
-).replace(/\/+$/, '');
+const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:3001')
+  .replace(/\/+$/, '');
 
 function Signup() {
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('info');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
+
     const form = event.currentTarget;
-    const name = form.elements.name.value.trim();
-    const username = form.elements.username.value.trim();
-    const password = form.elements.password.value;
+    const formData = new FormData(form);
+    const fullName = String(formData.get('fullName') || '').trim();
+    const username = String(formData.get('username') || '').trim();
+    const password = String(formData.get('password') || '');
+
+    if (!fullName || !username || !password) {
+      setMessageType('error');
+      setMessage('Please complete your full name, username, and password.');
+      return;
+    }
 
     setIsSubmitting(true);
     setMessage('');
@@ -25,21 +33,29 @@ function Signup() {
       const response = await fetch(`${API_BASE_URL}/api/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, username, password }),
+        body: JSON.stringify({ fullName, username, password }),
       });
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Unable to create your account.');
+        throw new Error(
+          data.message || data.error || 'Unable to create account.'
+        );
       }
 
-      setMessage('Account created. You can now log in.');
+      setMessageType('info');
+      setMessage('Account created successfully! Redirecting to login...');
       form.reset();
+
+      setTimeout(() => {
+        window.location.assign('/login');
+      }, 700);
     } catch (error) {
+      setMessageType('error');
       setMessage(
         error instanceof Error
           ? error.message
-          : 'Unable to create your account. Please try again.'
+          : 'Unable to create account. Please try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -48,53 +64,95 @@ function Signup() {
 
   return (
     <main className="login-page">
+      <div className="login-decoration decoration-one"></div>
+      <div className="login-decoration decoration-two"></div>
+      <div className="login-decoration decoration-three"></div>
+
       <div className="login-card">
         <a href="/" className="login-brand">
-          <img className="login-brand-image" src={logo} alt="MealMind" />
+          <img
+            alt="MealMind"
+            className="login-logo"
+            src={logo}
+          />
         </a>
+
         <div className="login-heading">
-          <span className="form-label">GET STARTED</span>
-          <h1>Create your account</h1>
-          <p>Join MealMind to plan meals around your life.</p>
+          <span className="form-label">CREATE YOUR ACCOUNT</span>
+          <h1>Join MealMind</h1>
+          <p>Enter your details to get started.</p>
         </div>
+
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="login-field">
-            <label htmlFor="signupName">Name</label>
-            <input id="signupName" name="name" autoComplete="name" required />
+            <label htmlFor="signupFullName">Full name</label>
+            <input
+              autoComplete="name"
+              id="signupFullName"
+              name="fullName"
+              placeholder="Enter your full name"
+              required
+              type="text"
+            />
           </div>
+
           <div className="login-field">
             <label htmlFor="signupUsername">Username</label>
             <input
+              autoComplete="username"
               id="signupUsername"
               name="username"
-              autoComplete="username"
+              placeholder="Choose a username"
               required
+              type="text"
             />
           </div>
+
           <div className="login-field">
             <label htmlFor="signupPassword">Password</label>
-            <input
-              id="signupPassword"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-            />
+            <div className="password-wrapper">
+              <input
+                autoComplete="new-password"
+                id="signupPassword"
+                name="password"
+                placeholder="Create a password"
+                required
+                type={showPassword ? 'text' : 'password'}
+              />
+              <button
+                className="toggle-password"
+                onClick={() => setShowPassword((visible) => !visible)}
+                type="button"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
-          <button className="login-button" type="submit" disabled={isSubmitting}>
+
+          <button
+            className="login-button"
+            disabled={isSubmitting}
+            type="submit"
+          >
             {isSubmitting ? 'Creating account...' : 'Create Account'}
             <span>→</span>
           </button>
+
           {message && (
-            <p className="login-message login-message-info" role="status">
+            <p
+              className={`login-message login-message-${messageType}`}
+              role={messageType === 'error' ? 'alert' : 'status'}
+            >
               {message}
             </p>
           )}
         </form>
+
         <div className="login-register">
-          Already have an account? <Link to="/login">Log in</Link>
+          Already have an account?
+          <a href="/login"> Log in</a>
         </div>
+
       </div>
     </main>
   );
