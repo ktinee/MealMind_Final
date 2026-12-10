@@ -9,6 +9,7 @@ import { getMealRecipe } from "./mealRecipeUtils";
 import { readCurrentMealPlan } from "./mealPlan";
 import logo from "../Pages/logo.png";
 import MealNutrition from "./MealNutrition";
+import { showAppToast } from "./AppFeedback";
 import "./style.css";
 
 const navItems = [
@@ -97,8 +98,10 @@ function MealSuggestion({ onNavigate }) {
     );
     if (existing) {
       setFavorites(removeFavoriteMeal(existing.id));
+      showAppToast("Favorite meal removed.");
     } else {
       setFavorites(saveFavoriteMeal(savedMeal));
+      showAppToast("Meal added to favorites.");
     }
   };
 
@@ -111,12 +114,16 @@ function MealSuggestion({ onNavigate }) {
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
+          <button type="button" className="meal-logo-button" onClick={() => handleNavigation("Home")} aria-label="Go to Home" title="Go to Home">
+            <img alt="MealMind" className="meal-logo-image" src={logo} />
+          </button>
         </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
             <button
+              aria-label={item.name}
+              title={item.name}
               className={`sidebar-btn${activePage === item.name ? " selected" : ""}`}
               key={item.name}
               onClick={() => handleNavigation(item.name)}
@@ -185,28 +192,28 @@ function MealSuggestion({ onNavigate }) {
                 <span className="suggestion-category">{meal.category}</span>
                 <h2>{meal.name}</h2>
                 <div className="suggestion-meal-meta">
-                  <p className="suggestion-calories">
-                    Cost: ₱{meal.price}{recipe.calories ? ` · ${recipe.calories} kcal` : ""}
-                  </p>
+                  <p className="suggestion-calories">Cost: ₱{meal.price}</p>
+                  <MealNutrition
+                    align="right"
+                    meal={recipe}
+                    mealType={meal.category}
+                  />
                 </div>
                 {availableIngredients.size > 0 && (
                   <p className="suggestion-match">
                     You have {meal.availableCount} of {meal.ingredients.length} ingredients
                   </p>
                 )}
-                <div className="suggestion-card-controls">
-                  <button
-                    aria-expanded={isOpen}
-                    className="suggestion-recipe-button"
-                    onClick={() =>
-                      setOpenRecipe(current => current === meal.name ? null : meal.name)
-                    }
-                    type="button"
-                  >
-                    {isOpen ? "Hide Recipe" : "View Recipe"}
-                  </button>
-                  <MealNutrition meal={meal} mealType={meal.category} />
-                </div>
+                <button
+                  aria-expanded={isOpen}
+                  className="suggestion-recipe-button"
+                  onClick={() =>
+                    setOpenRecipe(current => current === meal.name ? null : meal.name)
+                  }
+                  type="button"
+                >
+                  {isOpen ? "Hide Recipe" : "View Recipe"}
+                </button>
                 {isOpen && (
                   <div className="suggestion-recipe">
                     <strong>Ingredients</strong>

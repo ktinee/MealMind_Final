@@ -169,7 +169,7 @@ function PantryTracker({ onClose }) {
         </header>
 
         <div className="pantry-overview">
-          <p className="pantry-intro">A view of your grocery inventory.</p>
+          <p className="pantry-intro">A simple view of everything at home.</p>
           <div className="pantry-summary" aria-label="Pantry summary">
             <div>
               <strong>{pantry.length}</strong>
@@ -297,7 +297,14 @@ function PantryTracker({ onClose }) {
             </li>
           )) : (
             <li className="pantry-empty">
-              Your pantry is empty. Add the groceries you have at home.
+              <strong>Your pantry is empty.</strong>
+              <span> Add the groceries you have at home.</span>
+              <button
+                type="button"
+                onClick={() => document.getElementById("pantryItem")?.focus()}
+              >
+                Add Your First Grocery
+              </button>
             </li>
           )}
         </ul>
