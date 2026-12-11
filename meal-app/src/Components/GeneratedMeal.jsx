@@ -18,6 +18,7 @@ import {
 import { getMealRecipe } from "./mealRecipeUtils";
 import MealNutrition from "./MealNutrition";
 import logo from "../Pages/logo.png";
+import { showAppToast } from "./AppFeedback";
 import "./style.css";
 
 const navItems = [
@@ -89,10 +90,13 @@ function MealPlanHistory({ onNavigate }) {
   const [planFilter, setPlanFilter] = useState("All");
   const [activePage, setActivePage] = useState("Generated Meal Plans");
   const [favorites, setFavorites] = useState(readFavoriteMeals);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
+  const [planSearch, setPlanSearch] = useState("");
 
   useEffect(() => {
     archiveCurrentMealPlan();
     let active = true;
+    setIsLoadingPlans(true);
     loadMealPlans()
       .then(databasePlans => {
         if (active) {
@@ -101,25 +105,35 @@ function MealPlanHistory({ onNavigate }) {
       })
       .catch(error => {
         if (active) {
-          window.alert(error.message);
+          showAppToast(error.message || "Unable to refresh meal plans.", "error");
           setPlans(readMealPlanHistory().sort(
             (a, b) => getPlanDate(b) - getPlanDate(a)
           ));
         }
+      })
+      .finally(() => {
+        if (active) setIsLoadingPlans(false);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const visiblePlans = plans.filter(plan =>
-    planFilter === "All" ||
-    plan.planType?.toLowerCase() === planFilter.toLowerCase()
-  );
+  const visiblePlans = plans.filter(plan => {
+    const matchesFilter =
+      planFilter === "All" ||
+      plan.planType?.toLowerCase() === planFilter.toLowerCase();
+    const matchesSearch =
+      !planSearch.trim() ||
+      JSON.stringify(plan.mealPlan || {})
+        .toLowerCase()
+        .includes(planSearch.trim().toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
   const planGroups = planFilter === "All"
     ? ["Daily", "Weekly"].map(type => ({
         type,
-        plans: plans.filter(
+        plans: visiblePlans.filter(
           plan => plan.planType?.toLowerCase() === type.toLowerCase()
         )
       }))
@@ -138,7 +152,7 @@ function MealPlanHistory({ onNavigate }) {
       deleteMealPlanSnapshot(plan.id);
       setPlans(currentPlans => currentPlans.filter(item => item.id !== plan.id));
     } catch (error) {
-      window.alert(error.message);
+      showAppToast(error.message || "Unable to delete the meal plan.", "error");
     }
   };
 
@@ -152,7 +166,7 @@ function MealPlanHistory({ onNavigate }) {
       deleteAllMealPlanSnapshots();
       setPlans([]);
     } catch (error) {
-      window.alert(error.message);
+      showAppToast(error.message || "Unable to delete meal plans.", "error");
     }
   };
 
@@ -176,8 +190,10 @@ function MealPlanHistory({ onNavigate }) {
     );
     if (existing) {
       setFavorites(removeFavoriteMeal(existing.id));
+      showAppToast("Favorite meal removed.");
     } else {
       setFavorites(saveFavoriteMeal(savedMeal));
+      showAppToast("Meal added to favorites.");
     }
   };
 
@@ -268,15 +284,19 @@ function MealPlanHistory({ onNavigate }) {
   return (
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
-        <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
-        </div>
+       <div className="meal-logo">
+         <button type="button" className="meal-logo-button" onClick={() => handleNavigation("Home")} aria-label="Go to Home" title="Go to Home">
+           <img alt="MealMind" className="meal-logo-image" src={logo} />
+         </button>
+       </div>
 
         <p className="sidebar-label">MENU</p>
 
         <div className="sidebar-links">
           {navItems.map(item => (
             <button
+              aria-label={item.name}
+              title={item.name}
               className={`sidebar-btn${activePage === item.name ? " selected" : ""}`}
               key={item.name}
               onClick={() => handleNavigation(item.name)}
@@ -323,6 +343,12 @@ function MealPlanHistory({ onNavigate }) {
         </div>
       </header>
 
+      {isLoadingPlans && (
+        <p className="app-inline-loading" role="status" aria-live="polite">
+          Loading saved meal plans...
+        </p>
+      )}
+
       <div aria-label="Filter generated meal plans" className="meal-history-filters" role="group">
         {["All", "Daily", "Weekly"].map(filter => (
           <button
@@ -336,6 +362,19 @@ function MealPlanHistory({ onNavigate }) {
           </button>
         ))}
       </div>
+
+      {plans.length > 0 && (
+        <div className="meal-history-search">
+          <label htmlFor="mealPlanSearch">Search meal plans</label>
+          <input
+            id="mealPlanSearch"
+            type="search"
+            value={planSearch}
+            onChange={event => setPlanSearch(event.target.value)}
+            placeholder="Search by meal name"
+          />
+        </div>
+      )}
 
       {visiblePlans.length === 0 ? (
         <section className="meal-history-empty">
@@ -447,6 +486,7 @@ function MealPlanHistory({ onNavigate }) {
                               />
                               <span>{type}</span>
                               <strong>{meal.name}</strong>
+                              <MealNutrition meal={meal} mealType={meal.type} />
                               <div className="meal-history-meal-actions">
                                 <button
                                   aria-label={`${isFavorite(meal, type) ? "Remove" : "Add"} ${meal.name} ${isFavorite(meal, type) ? "from" : "to"} favorites`}
@@ -483,7 +523,6 @@ function MealPlanHistory({ onNavigate }) {
                                     ? "Edit My Recipe"
                                     : "Add Your Recipe"}
                                 </button>
-                                <MealNutrition meal={meal} mealType={meal.type} />
                               </div>
                               {openRecipe === recipeId && (
                                 <div className="meal-history-recipe">
