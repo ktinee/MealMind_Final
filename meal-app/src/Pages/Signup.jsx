@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import logo from './logo.png';
-import './login.css';
+import './style.css';
 
 const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:3001')
   .replace(/\/+$/, '');
