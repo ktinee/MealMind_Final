@@ -476,14 +476,17 @@ function MealPlanHistory({ onNavigate }) {
                                   getMealRecipe(meal, type).steps
                               }
                             : null;
+                          const mealImage = recipe?.image || meal?.image;
                           return meal?.name ? (
                             <div className="meal-history-meal" key={type}>
-                              <img
-                                alt={meal.name}
-                                className="meal-history-meal-image"
-                                loading="lazy"
-                                src={recipe.image || meal.image || ""}
-                              />
+                              {mealImage && (
+                                <img
+                                  alt={meal.name}
+                                  className="meal-history-meal-image"
+                                  loading="lazy"
+                                  src={mealImage}
+                                />
+                              )}
                               <span>{type}</span>
                               <strong>{meal.name}</strong>
                               <MealNutrition meal={meal} mealType={meal.type} />

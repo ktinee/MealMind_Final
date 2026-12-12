@@ -177,7 +177,7 @@ function MealSuggestion({ onNavigate }) {
 
           return (
             <article className="suggestion-card" key={`${meal.category}-${meal.name}`}>
-              <img alt={meal.name} loading="lazy" src={meal.image} />
+              {meal.image && <img alt={meal.name} loading="lazy" src={meal.image} />}
               <button
                 aria-label={`${isFavorite(meal) ? "Remove" : "Add"} ${meal.name} ${isFavorite(meal) ? "from" : "to"} favorites`}
                 aria-pressed={isFavorite(meal)}

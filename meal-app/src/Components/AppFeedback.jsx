@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { logoutCurrentSession } from "./mealPlan";
 
 export function showAppToast(message, type = "success", action = null) {
   window.dispatchEvent(
@@ -16,7 +15,6 @@ export function requestLogout() {
 export function AppFeedback() {
   const [toast, setToast] = useState(null);
   const [logoutPrompt, setLogoutPrompt] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     const handleToast = event => {
@@ -44,26 +42,10 @@ export function AppFeedback() {
     return () => window.clearTimeout(timeoutId);
   }, [toast]);
 
-  async function confirmLogout() {
-    if (isLoggingOut) return;
-
-    setIsLoggingOut(true);
-    try {
-      await logoutCurrentSession();
-      setLogoutPrompt(false);
-      window.location.assign("/login");
-    } catch (error) {
-      setToast({
-        id: Date.now(),
-        message: error instanceof Error
-          ? error.message
-          : "Unable to log out right now. Please try again.",
-        type: "error",
-        action: null
-      });
-    } finally {
-      setIsLoggingOut(false);
-    }
+  function confirmLogout() {
+    setLogoutPrompt(false);
+    window.localStorage.removeItem("mealmind_session");
+    window.location.assign("/login");
   }
 
   return (
@@ -104,9 +86,7 @@ export function AppFeedback() {
           className="app-confirm-backdrop"
           role="presentation"
           onMouseDown={event => {
-            if (!isLoggingOut && event.target === event.currentTarget) {
-              setLogoutPrompt(false);
-            }
+            if (event.target === event.currentTarget) setLogoutPrompt(false);
           }}
         >
           <div
@@ -121,7 +101,6 @@ export function AppFeedback() {
               <button
                 type="button"
                 className="app-confirm-cancel"
-                disabled={isLoggingOut}
                 onClick={() => setLogoutPrompt(false)}
               >
                 Stay Signed In
@@ -129,10 +108,9 @@ export function AppFeedback() {
               <button
                 type="button"
                 className="app-confirm-logout"
-                disabled={isLoggingOut}
                 onClick={confirmLogout}
               >
-                {isLoggingOut ? "Logging Out..." : "Log Out"}
+                Log Out
               </button>
             </div>
           </div>

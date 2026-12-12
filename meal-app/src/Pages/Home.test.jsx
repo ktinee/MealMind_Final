@@ -51,7 +51,7 @@ test("refreshes today's meal plan when returning to Home", async () => {
     }])
   );
 
-  fireEvent.click(screen.getByRole('button', { name: /Home/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Home$/ }));
 
   await waitFor(() => {
     const displayedMeals = Array.from(
