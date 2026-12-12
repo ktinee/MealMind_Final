@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { readFavoriteMeals } from '../Components/favoriteMealsStorage';
 import './style.css';
-import logo from './logo.png';
 import { getMealRecipe } from '../Components/mealRecipeUtils';
 import { calculateMealNutrition } from '../Components/MealNutrition';
 import { requestLogout, showAppToast } from '../Components/AppFeedback';

@@ -535,46 +535,50 @@ function Home({ onNavigate, initialPage = "Home" }) {
                       </span>
                     )}
                     <span className="home-calendar-meal-popover" role="tooltip">
-                      <span className="home-calendar-popover-heading">
-                        <span className="home-calendar-popover-date">
-                          <small>MEALS ON</small>
-                          <strong>
-                            {date.toLocaleDateString(undefined, {
-                              month: "long",
-                              day: "numeric"
-                            })}
-                          </strong>
+                      <span className="home-calendar-popover-date-panel">
+                        <span className="home-calendar-popover-heading">
+                          <span className="home-calendar-popover-date">
+                            <small>MEALS ON</small>
+                            <strong>
+                              {date.toLocaleDateString(undefined, {
+                                month: "long",
+                                day: "numeric"
+                              })}
+                            </strong>
+                          </span>
+                          {plannedMeals.length > 0 && (
+                            <span className="home-calendar-popover-count">
+                              {plannedMeals.length}
+                            </span>
+                          )}
                         </span>
-                        {plannedMeals.length > 0 && (
-                          <span className="home-calendar-popover-count">
-                            {plannedMeals.length}
+                      </span>
+                      <span className="home-calendar-popover-meals-panel">
+                        {plannedMeals.length ? (
+                          <span className="home-calendar-popover-meals">
+                            {plannedMeals.map((meal, index) => {
+                              const [category, ...nameParts] = meal.split(": ");
+                              return (
+                                <span
+                                  className="home-calendar-popover-meal"
+                                  key={`${dateKey}-${index}-${meal}`}
+                                >
+                                  <span className="home-calendar-popover-category">
+                                    {category}
+                                  </span>
+                                  <span className="home-calendar-popover-name">
+                                    {nameParts.join(": ")}
+                                  </span>
+                                </span>
+                              );
+                            })}
+                          </span>
+                        ) : (
+                          <span className="home-calendar-popover-empty">
+                            No generated meals planned
                           </span>
                         )}
                       </span>
-                      {plannedMeals.length ? (
-                        <span className="home-calendar-popover-meals">
-                          {plannedMeals.map((meal, index) => {
-                            const [category, ...nameParts] = meal.split(": ");
-                            return (
-                              <span
-                                className="home-calendar-popover-meal"
-                                key={`${dateKey}-${index}-${meal}`}
-                              >
-                                <span className="home-calendar-popover-category">
-                                  {category}
-                                </span>
-                                <span className="home-calendar-popover-name">
-                                  {nameParts.join(": ")}
-                                </span>
-                              </span>
-                            );
-                          })}
-                        </span>
-                      ) : (
-                        <span className="home-calendar-popover-empty">
-                          No generated meals planned
-                        </span>
-                      )}
                     </span>
                   </button>
                 );
@@ -589,7 +593,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   <p>MOST GENERATED MEAL</p>
                 </div>
                 <div className="favorite-meal-content">
-                  {featuredMeal && (
+                  {featuredMeal?.image && (
                     <img
                       alt={featuredMeal.name}
                       className="favorite-meal-image"
@@ -725,7 +729,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   <span>{meal.category}</span>
                   <span className="meal-check">{meal.isPlanned ? "Done" : ""}</span>
                 </div>
-                {meal.isPlanned && (
+                {meal.isPlanned && meal.image && (
                   <img
                     alt={meal.name}
                     className="daily-card-image"
@@ -838,7 +842,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
               <div className="recommend-card" key={meal.id}>
 
                 <div className="meal-image">
-                  <img src={meal.image} alt={meal.name} />
+                  {meal.image && <img src={meal.image} alt={meal.name} />}
 
                   <button
                     aria-label={`${isFavorite(meal) ? "Remove" : "Add"} ${meal.name} ${isFavorite(meal) ? "from" : "to"} favorites`}

@@ -112,7 +112,9 @@ function ShoppingList({ onNavigate }) {
             if (!meal?.name) return [];
 
             const mealId = `${plan.id}-${dateKey}-${type}`;
-            const recipeIngredients = getMealRecipe(meal, type).ingredients;
+            const recipe = getMealRecipe(meal, type);
+            const price = Number(meal.price ?? recipe.estimatedPrice);
+            const recipeIngredients = recipe.ingredients;
             const ingredients = Array.isArray(meal.customIngredients)
               ? meal.customIngredients
               : Array.isArray(meal.ingredients)
@@ -122,6 +124,7 @@ function ShoppingList({ onNavigate }) {
               id: mealId,
               type,
               name: meal.name,
+              price: Number.isFinite(price) && price > 0 ? price : null,
               ingredients: [...new Map(
                 ingredients
                   .map(ingredient => ingredient.trim())
@@ -335,6 +338,11 @@ function ShoppingList({ onNavigate }) {
                           <article className="shopping-list-meal-card" key={meal.id}>
                             <h4>{meal.type}</h4>
                             <p className="shopping-list-meal-name">{meal.name}</p>
+                            <p className="shopping-list-meal-price">
+                              Estimated cost: {meal.price === null
+                                ? "Unavailable"
+                                : `₱${meal.price.toLocaleString()}`}
+                            </p>
                             <p className="shopping-list-ingredients-label">
                               Ingredients
                             </p>

@@ -241,11 +241,13 @@ function MealHistory({ onNavigate }) {
                       className="past-meal-history-meal"
                       key={`${day.id}-${meal.type}`}
                     >
-                      <img
-                        alt={meal.name}
-                        loading="lazy"
-                        src={recipe.image || meal.image || ""}
-                      />
+                      {(recipe.image || meal.image) && (
+                        <img
+                          alt={meal.name}
+                          loading="lazy"
+                          src={recipe.image || meal.image}
+                        />
+                      )}
                       <span>{meal.type}</span>
                       <strong>{meal.name}</strong>
                       <MealNutrition meal={meal} mealType={meal.type} />
