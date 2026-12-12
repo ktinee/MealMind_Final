@@ -12,7 +12,7 @@ import { getMealRecipe } from "./mealRecipeUtils";
 import MealNutrition from "./MealNutrition";
 import logo from "../Pages/logo.png";
 import { showAppToast } from "./AppFeedback";
-import "./MealHistory.css";
+import "./style.css";
 
 const navItems = [
   { name: "Home", icon: "⌂" },
