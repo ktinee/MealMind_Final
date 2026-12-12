@@ -7,7 +7,7 @@ import { getMealRecipe } from "./mealRecipeUtils";
 import MealNutrition from "./MealNutrition";
 import logo from "../Pages/logo.png";
 import { showAppToast } from "./AppFeedback";
-import "./favorites.css";
+import "./style.css";
 
 const navItems = [
   { name: "Home", icon: "⌂" },

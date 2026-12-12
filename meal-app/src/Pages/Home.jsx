@@ -26,7 +26,7 @@ import {
 } from "../Components/favoriteMealsStorage";
 import { getMealRecipe } from "../Components/mealRecipeUtils";
 import { requestLogout, showAppToast } from "../Components/AppFeedback";
-
+import "./style.css";
 const SESSION_KEY = "mealmind_session";
 
 function getSessionUsername() {
