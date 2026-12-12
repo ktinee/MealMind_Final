@@ -15,6 +15,7 @@ import { RECIPES_BY_MEAL } from "../Components/AllRecipe";
 import {
   loadMealPlans,
   loadMostGeneratedMeals,
+  logoutCurrentSession,
   toDateInputValue,
   readCurrentMealPlan,
   readMealPlanHistory
@@ -285,13 +286,20 @@ function Home({ onNavigate, initialPage = "Home" }) {
       )
     : matchingMeals.slice(0, 8);
 
-  const handleNavigation = (page) => {
+  const handleNavigation = async (page) => {
     if (page === "My Profile") {
       setIsProfileOpen(true);
       return;
     }
 
     if (page === "Logout") {
+      try {
+        await logoutCurrentSession();
+        window.location.assign("/login");
+      } catch (error) {
+        console.error("Unable to log out:", error);
+        window.alert("Unable to log out right now. Please try again.");
+      }
       requestLogout();
       return;
     }

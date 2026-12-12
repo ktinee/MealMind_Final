@@ -47,6 +47,24 @@ export function loadMealPlans() {
   return request("/api/meal-plans");
 }
 
+export async function logoutCurrentSession() {
+  const savedSession = window.localStorage.getItem(SESSION_KEY);
+  const session = savedSession ? JSON.parse(savedSession) : null;
+  const sessionToken = session?.sessionToken;
+
+  if (sessionToken) {
+    const response = await fetch(`${API_BASE_URL}/api/logout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionToken}` },
+    });
+    if (!response.ok && response.status !== 401) {
+      throw new Error("Unable to log out right now. Please try again.");
+    }
+  }
+
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
 export function loadMostGeneratedMeals() {
   return request("/api/meal-stats/most-generated");
 }

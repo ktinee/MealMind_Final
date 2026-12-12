@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { readFavoriteMeals } from '../Components/favoriteMealsStorage';
+import { logoutCurrentSession } from '../Components/mealPlan';
+import './style.css';
+import logo from './logo.png';
 import { getMealRecipe } from '../Components/mealRecipeUtils';
 import { calculateMealNutrition } from '../Components/MealNutrition';
 import { requestLogout, showAppToast } from '../Components/AppFeedback';
@@ -149,6 +152,14 @@ function Profile({ onClose, favoriteMeals, onAddFavorites }) {
     }
   }
 
+  async function handleLogout() {
+    try {
+      await logoutCurrentSession();
+      window.location.assign('/login');
+    } catch (error) {
+      console.error('Unable to log out:', error);
+      setMessage('Unable to log out right now. Please try again.');
+    }
   function handleLogout() {
     requestLogout();
   }
