@@ -8,8 +8,89 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(cors());
-app.use(express.json());
+app.disable('x-powered-by');
+if (process.env.TRUST_PROXY_HOPS !== undefined) {
+  const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS);
+  if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) {
+    throw new Error('TRUST_PROXY_HOPS must be a positive integer.');
+  }
+  app.set('trust proxy', trustedProxyHops);
+}
+
+const defaultOrigins = process.env.NODE_ENV === 'production'
+  ? []
+  : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS || defaultOrigins.join(','))
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+let sessionCleanupInterval;
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  );
+  next();
+});
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+    const error = new Error('Origin is not allowed by CORS.');
+    error.status = 403;
+    return callback(error);
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+app.use(express.json({ limit: '256kb' }));
+
+function createRateLimiter({ windowMs, max }) {
+  const clients = new Map();
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [key, record] of clients) {
+      if (record.resetAt <= now) clients.delete(key);
+    }
+  }, windowMs);
+  cleanup.unref();
+
+  return (req, res, next) => {
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    let record = clients.get(key);
+    if (!record || record.resetAt <= now) {
+      record = { count: 0, resetAt: now + windowMs };
+      clients.set(key, record);
+    }
+
+    record.count += 1;
+    if (record.count > max) {
+      res.setHeader('Retry-After', Math.ceil((record.resetAt - now) / 1000));
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
+    return next();
+  };
+}
+
+const authRateLimiter = createRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 10 });
+const writeRateLimiter = createRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 300 });
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return writeRateLimiter(req, res, next);
+  }
+  return next();
+});
 
 const db = new sqlite3.Database(
   process.env.MEALMIND_DB_PATH || path.join(__dirname, 'mealmind.db'),
@@ -42,6 +123,18 @@ function all(sql, params = []) {
         return;
       }
       resolve(rows);
+    });
+  });
+}
+
+function get(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (error, row) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(row);
     });
   });
 }
@@ -99,6 +192,19 @@ async function initializeDatabase() {
       expires_at TEXT NOT NULL
     )
   `);
+  const maximumSessionExpiry = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
+  await run(
+    'UPDATE auth_sessions SET expires_at = ? WHERE expires_at > ?',
+    [maximumSessionExpiry, maximumSessionExpiry],
+  );
+  await run('DELETE FROM auth_sessions WHERE expires_at <= ?', [new Date().toISOString()]);
+  if (!sessionCleanupInterval) {
+    sessionCleanupInterval = setInterval(() => {
+      run('DELETE FROM auth_sessions WHERE expires_at <= ?', [new Date().toISOString()])
+        .catch((error) => console.error('Unable to clean up expired sessions:', error.message));
+    }, 60 * 60 * 1000);
+    sessionCleanupInterval.unref();
+  }
   await run(`
     CREATE TABLE IF NOT EXISTS pantry_items (
       user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -432,29 +538,40 @@ function requireSession(req, res, next) {
       }
       if (!session || Date.parse(session.expires_at) <= Date.now()) {
         if (session) {
-          db.run('DELETE FROM auth_sessions WHERE token_hash = ?', [tokenHash]);
+          run('DELETE FROM auth_sessions WHERE token_hash = ?', [tokenHash])
+            .catch((deleteError) => {
+              console.error('Unable to delete an expired session:', deleteError.message);
+            });
         }
         return res.status(401).json({ error: 'Your session has expired. Please log in again.' });
       }
 
       req.userId = session.user_id;
+      req.sessionTokenHash = tokenHash;
       next();
     },
   );
 }
 
-app.post('/api/signup', async (req, res) => {
-  const { username, name, password } = req.body || {};
+app.post('/api/signup', authRateLimiter, async (req, res) => {
+  const { username, name, fullName, password } = req.body || {};
   const normalizedUsername = typeof username === 'string' ? username.trim() : '';
-  const displayName = typeof name === 'string'
-    ? name.trim()
+  const requestedName = typeof name === 'string' ? name : fullName;
+  const displayName = typeof requestedName === 'string'
+    ? requestedName.trim()
     : normalizedUsername;
 
-  if (!displayName || !normalizedUsername || typeof password !== 'string') {
+  if (
+    !displayName ||
+    displayName.length > 100 ||
+    !normalizedUsername ||
+    normalizedUsername.length > 64 ||
+    typeof password !== 'string'
+  ) {
     return res.status(400).json({ error: 'Username and password are required.' });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    return res.status(400).json({ error: 'Password must be 8 or more characters and no more than 72 bytes.' });
   }
 
   try {
@@ -484,38 +601,101 @@ app.get('/', (req, res) => {
   res.status(200).send('MealMind API is running.');
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', authRateLimiter, async (req, res) => {
   const { username, password } = req.body || {};
-  if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+  if (
+    typeof username !== 'string' ||
+    typeof password !== 'string' ||
+    !username.trim() ||
+    !password
+  ) {
     return res.status(400).json({ error: 'Username and password are required.' });
   }
 
-  db.get('SELECT * FROM users WHERE username = ?', [username.trim()], async (err, user) => {
-    if (err) {
-      console.error(err.message);
-      return res.status(500).json({ error: 'Server error during login.' });
-    }
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(400).json({ error: 'Invalid username or password.' });
-    }
+  const user = await get(
+    'SELECT user_id, username, password FROM users WHERE username = ?',
+    [username.trim()],
+  );
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return res.status(401).json({ error: 'Invalid username or password.' });
+  }
 
-    try {
-      const sessionToken = randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      await run(
-        'INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
-        [hashSessionToken(sessionToken), user.user_id, expiresAt],
-      );
-      res.status(200).json({
-        userId: user.user_id,
-        username: user.username,
-        sessionToken,
-      });
-    } catch (error) {
-      console.error('Error creating login session:', error.message);
-      res.status(500).json({ error: 'Unable to log in right now.' });
-    }
+  const sessionToken = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
+  await run(
+    'INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
+    [hashSessionToken(sessionToken), user.user_id, expiresAt],
+  );
+  return res.status(200).json({
+    userId: user.user_id,
+    username: user.username,
+    sessionToken,
   });
+});
+
+app.post('/api/logout', requireSession, async (req, res) => {
+  await run('DELETE FROM auth_sessions WHERE token_hash = ?', [req.sessionTokenHash]);
+  res.status(204).end();
+});
+
+app.delete('/api/sessions', requireSession, async (req, res) => {
+  await run(
+    'DELETE FROM auth_sessions WHERE user_id = ? AND token_hash != ?',
+    [req.userId, req.sessionTokenHash],
+  );
+  res.status(204).end();
+});
+
+app.put('/api/account/password', requireSession, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (
+    typeof currentPassword !== 'string' ||
+    typeof newPassword !== 'string' ||
+    !currentPassword ||
+    newPassword.length < 8 ||
+    Buffer.byteLength(newPassword, 'utf8') > 72
+  ) {
+    return res.status(400).json({ error: 'Provide your current password and a new password of at least 8 characters.' });
+  }
+
+  const user = await get('SELECT password FROM users WHERE user_id = ?', [req.userId]);
+  if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+    return res.status(401).json({ error: 'Current password is incorrect.' });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await run('BEGIN TRANSACTION');
+  try {
+    await run('UPDATE users SET password = ? WHERE user_id = ?', [passwordHash, req.userId]);
+    await run(
+      'DELETE FROM auth_sessions WHERE user_id = ? AND token_hash != ?',
+      [req.userId, req.sessionTokenHash],
+    );
+    await run('COMMIT');
+  } catch (error) {
+    try {
+      await run('ROLLBACK');
+    } catch (rollbackError) {
+      console.error('Failed to roll back password change:', rollbackError.message);
+    }
+    throw error;
+  }
+  res.status(200).json({ message: 'Password updated. Other sessions have been revoked.' });
+});
+
+app.delete('/api/account', requireSession, async (req, res) => {
+  const { password } = req.body || {};
+  if (typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Your password is required to delete your account.' });
+  }
+
+  const user = await get('SELECT password FROM users WHERE user_id = ?', [req.userId]);
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return res.status(401).json({ error: 'Password is incorrect.' });
+  }
+
+  await run('DELETE FROM users WHERE user_id = ?', [req.userId]);
+  res.status(204).end();
 });
 
 app.get('/api/meal-plans', requireSession, async (req, res) => {
@@ -794,24 +974,58 @@ app.delete('/api/meal-plans/:id', requireSession, async (req, res) => {
   }
 });
 
-app.get('/api/users01', (req, res) => {
-  db.all('SELECT username FROM users', [], (err, rows) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).send('Server error.');
-    }
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
 
-    res.status(200).json(rows);
-  });
+  const status = Number.isInteger(error.status) ? error.status : 500;
+  if (status >= 500) {
+    console.error('Unhandled request error:', error.message);
+  }
+
+  let message = 'An unexpected server error occurred.';
+  if (error.type === 'entity.parse.failed') {
+    message = 'The request body must contain valid JSON.';
+  } else if (error.type === 'entity.too.large') {
+    message = 'The request body is too large.';
+  } else if (error.message === 'Origin is not allowed by CORS.') {
+    message = 'Origin is not allowed.';
+  }
+  return res.status(status).json({ error: message });
 });
 
-initializeDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error('Failed to initialize the database:', error.message);
-    db.close(() => process.exit(1));
+async function startServer() {
+  await initializeDatabase();
+  return app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
   });
+}
+
+async function closeDatabase() {
+  if (sessionCleanupInterval) {
+    clearInterval(sessionCleanupInterval);
+    sessionCleanupInterval = undefined;
+  }
+  await new Promise((resolve, reject) => {
+    db.close((error) => error ? reject(error) : resolve());
+  });
+}
+
+if (require.main === module) {
+  startServer().catch(async (error) => {
+    console.error('Failed to initialize the database:', error.message);
+    try {
+      await closeDatabase();
+    } catch (closeError) {
+      console.error('Failed to close the database:', closeError.message);
+    }
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {
+  app,
+  closeDatabase,
+  createRateLimiter,
+  initializeDatabase,
+  startServer,
+};

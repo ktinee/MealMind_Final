@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { readFavoriteMeals } from '../Components/favoriteMealsStorage';
+import { logoutCurrentSession } from '../Components/mealPlan';
 import './style.css';
 import logo from './logo.png';
 
@@ -99,9 +100,14 @@ function Profile({ onClose, favoriteMeals, onAddFavorites }) {
     }
   }
 
-  function handleLogout() {
-    localStorage.removeItem(SESSION_KEY);
-    window.location.assign('/login');
+  async function handleLogout() {
+    try {
+      await logoutCurrentSession();
+      window.location.assign('/login');
+    } catch (error) {
+      console.error('Unable to log out:', error);
+      setMessage('Unable to log out right now. Please try again.');
+    }
   }
 
   const initials = (name || username)
