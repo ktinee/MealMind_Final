@@ -9,6 +9,7 @@ import {
   loadMealPlans
 } from "./mealPlan";
 import PantryTracker from "./Pantry tracker";
+import { showAppToast } from "./AppFeedback";
 import logo from "../Pages/logo.png";
 import "./style.css";
 
@@ -70,18 +71,24 @@ function ShoppingList({ onNavigate }) {
   const [mealPlans, setMealPlans] = useState(readSavedPlans);
   const [checkedItems, setCheckedItems] = useState(readCheckedItems);
   const [range, setRange] = useState("all");
+  const [ingredientSearch, setIngredientSearch] = useState("");
   const [activePage, setActivePage] = useState("Shopping List");
   const [isPantryOpen, setIsPantryOpen] = useState(false);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const todayKey = toDateInputValue(new Date());
 
   useEffect(() => {
     let active = true;
+    setIsLoadingPlans(true);
     loadMealPlans()
       .then(plans => {
         if (active) setMealPlans(plans);
       })
       .catch(error => {
-        if (active) window.alert(error.message);
+        if (active) showAppToast(error.message || "Unable to refresh meal plans.", "error");
+      })
+      .finally(() => {
+        if (active) setIsLoadingPlans(false);
       });
     return () => {
       active = false;
@@ -159,7 +166,7 @@ function ShoppingList({ onNavigate }) {
       deleteMealPlanSnapshot(plan.id);
       setMealPlans(currentPlans => currentPlans.filter(item => item.id !== plan.id));
     } catch (error) {
-      window.alert(error.message);
+      showAppToast(error.message || "Unable to remove this meal plan.", "error");
     }
   };
 
@@ -171,6 +178,20 @@ function ShoppingList({ onNavigate }) {
   const allIngredients = shoppingItems.flatMap(plan =>
     plan.days.flatMap(day => day.meals.flatMap(meal => meal.ingredients))
   );
+  const visibleShoppingItems = ingredientSearch.trim()
+    ? shoppingItems.map(plan => ({
+        ...plan,
+        days: plan.days.map(day => ({
+          ...day,
+          meals: day.meals.map(meal => ({
+            ...meal,
+            ingredients: meal.ingredients.filter(item =>
+              item.name.toLowerCase().includes(ingredientSearch.trim().toLowerCase())
+            )
+          })).filter(meal => meal.ingredients.length > 0)
+        })).filter(day => day.meals.length > 0)
+      })).filter(plan => plan.days.length > 0)
+    : shoppingItems;
   const completedCount = allIngredients.filter(item =>
     checkedItems.includes(item.id)
   ).length;
@@ -179,12 +200,16 @@ function ShoppingList({ onNavigate }) {
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
+          <button type="button" className="meal-logo-button" onClick={() => handleNavigation("Home")} aria-label="Go to Home" title="Go to Home">
+            <img alt="MealMind" className="meal-logo-image" src={logo} />
+          </button>
         </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
             <button
+              aria-label={item.name}
+              title={item.name}
               className={`sidebar-btn${activePage === item.name ? " selected" : ""}`}
               key={item.name}
               onClick={() => handleNavigation(item.name)}
@@ -246,24 +271,44 @@ function ShoppingList({ onNavigate }) {
           <span className="shopping-list-progress">
             {completedCount} of {allIngredients.length} checked
           </span>
+          <label htmlFor="shoppingIngredientSearch">Search ingredients</label>
+          <input
+            id="shoppingIngredientSearch"
+            type="search"
+            value={ingredientSearch}
+            onChange={event => setIngredientSearch(event.target.value)}
+            placeholder="Search ingredient"
+          />
         </div>
 
-        {shoppingItems.length === 0 ? (
+        {isLoadingPlans && (
+          <p className="app-inline-loading" role="status" aria-live="polite">
+            Loading meal plans...
+          </p>
+        )}
+
+        {visibleShoppingItems.length === 0 ? (
           <div className="shopping-list-empty">
             <span aria-hidden="true"></span>
-            <h2>No ingredients to show yet</h2>
-            <p>Generate a meal plan to build your shopping list.</p>
+            <h2>{ingredientSearch ? "No matching ingredients" : "No ingredients to show yet"}</h2>
+            <p>
+              {ingredientSearch
+                ? "Clear the search to see all planned ingredients."
+                : "Generate a meal plan to build your shopping list."}
+            </p>
             <button
               className="shopping-list-primary"
-              onClick={() => handleNavigation("Meal Planner")}
+              onClick={() => ingredientSearch
+                ? setIngredientSearch("")
+                : handleNavigation("Meal Planner")}
               type="button"
             >
-              Create a meal plan
+              {ingredientSearch ? "Clear Search" : "Create a meal plan"}
             </button>
           </div>
         ) : (
           <div className="shopping-list-plans">
-            {shoppingItems.map(plan => (
+            {visibleShoppingItems.map(plan => (
               <article className="shopping-list-plan" key={plan.id}>
                 <header className="shopping-list-plan-header">
                   <div>

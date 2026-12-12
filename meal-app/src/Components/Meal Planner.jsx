@@ -12,6 +12,7 @@ import {
 } from "./mealPlan";
 import logo from "../Pages/logo.png";
 import MealNutrition from "./MealNutrition";
+import { showAppToast } from "./AppFeedback";
 import "./style.css";
 
 const navItems = [
@@ -122,6 +123,8 @@ function MealPlanner({ onNavigate, initialDate }) {
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [undoPlan, setUndoPlan] = useState(null);
 
   const groceryItems = availableGroceries
     .split(",")
@@ -178,10 +181,14 @@ function MealPlanner({ onNavigate, initialDate }) {
     }
 
     setMealPlan(newPlan);
+    setUndoPlan(null);
+    setIsDirty(true);
     setMessage("");
   };
 
   const changeMeal = (dayIndex, mealIndex) => {
+    if (!window.confirm("Replace this planned meal with another meal?")) return;
+
     const updatedPlan = [...mealPlan];
     const currentDay = { ...updatedPlan[dayIndex] };
     const oldMeal = currentDay.meals[mealIndex];
@@ -228,8 +235,18 @@ function MealPlanner({ onNavigate, initialDate }) {
 
     updatedPlan[dayIndex] = currentDay;
 
+    setUndoPlan(mealPlan);
     setMealPlan(updatedPlan);
+    setIsDirty(true);
     setMessage("");
+    showAppToast("Planned meal replaced.", "success", {
+      label: "Undo",
+      onAction: () => {
+        setMealPlan(mealPlan);
+        setUndoPlan(null);
+        setIsDirty(true);
+      }
+    });
   };
 
   const saveGeneratedPlan = async () => {
@@ -271,6 +288,9 @@ function MealPlanner({ onNavigate, initialDate }) {
     try {
       await saveMealPlan(planId, savedPlan, false);
       saveMealPlanSnapshot(savedPlan, planId);
+      setIsDirty(false);
+      setUndoPlan(null);
+      showAppToast("Meal plan saved successfully.");
       handleNavigation("Generated Meal Plans");
     } catch (error) {
       setMessage(
@@ -297,7 +317,9 @@ function MealPlanner({ onNavigate, initialDate }) {
 
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
+          <button type="button" className="meal-logo-button" onClick={() => handleNavigation("Home")} aria-label="Go to Home" title="Go to Home">
+            <img alt="MealMind" className="meal-logo-image" src={logo} />
+          </button>
         </div>
 
         <p className="sidebar-label">MENU</p>
@@ -305,6 +327,8 @@ function MealPlanner({ onNavigate, initialDate }) {
         <nav className="sidebar-links" aria-label="Main navigation">
           {navItems.map(item => (
             <button
+              aria-label={item.name}
+              title={item.name}
               aria-current={
                 item.name === "Meal Planner" ? "page" : undefined
               }
@@ -341,6 +365,29 @@ function MealPlanner({ onNavigate, initialDate }) {
             </div>
 
           </div>
+
+          <div className="planner-progress" aria-label="Meal planning progress">
+            <div className="is-current"><span>1</span> Set your preferences</div>
+            <div className={mealPlan.length ? "is-current" : ""}><span>2</span> Review meals</div>
+            <div className={isDirty ? "is-current" : ""}><span>3</span> Save meal plan</div>
+          </div>
+
+          {isDirty && mealPlan.length > 0 && (
+            <div className="planner-unsaved" role="status">
+              <span>Unsaved changes</span>
+              {undoPlan && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMealPlan(undoPlan);
+                    setUndoPlan(null);
+                  }}
+                >
+                  Undo last change
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="planner-settings">
 
@@ -598,7 +645,7 @@ function MealPlanner({ onNavigate, initialDate }) {
                                 changeMeal(dayIndex, mealIndex)
                               }
                             >
-                              ↻ Change
+                              Replace Meal
                             </button>
 
                           </div>
@@ -617,7 +664,7 @@ function MealPlanner({ onNavigate, initialDate }) {
                 onClick={saveGeneratedPlan}
                 type="button"
               >
-                {isSaving ? "Saving plan..." : "Save to Generated Meal Plans"}
+                {isSaving ? "Saving Meal Plan..." : "Save Meal Plan"}
               </button>
 
             </>

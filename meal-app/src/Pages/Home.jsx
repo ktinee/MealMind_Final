@@ -7,7 +7,7 @@ import PastMealHistory from "../Components/MealHistory";
 import ShoppingList from "../Components/ShoppingList";
 import MealSuggestion from "../Components/Meal Suggestion";
 import Favorites from "../Components/Favorites";
-import logo from "../Pages/logo.png";
+import logo from "./logo.png";
 import MealNutrition, {
   calculateMealNutrition
 } from "../Components/MealNutrition";
@@ -26,7 +26,8 @@ import {
   saveFavoriteMeal
 } from "../Components/favoriteMealsStorage";
 import { getMealRecipe } from "../Components/mealRecipeUtils";
-
+import { requestLogout, showAppToast } from "../Components/AppFeedback";
+import "./style.css";
 const SESSION_KEY = "mealmind_session";
 
 function getSessionUsername() {
@@ -122,6 +123,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
     const date = new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
   });
+  const [isLoadingMealData, setIsLoadingMealData] = useState(true);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(() =>
     toDateInputValue(new Date())
   );
@@ -134,21 +136,26 @@ function Home({ onNavigate, initialPage = "Home" }) {
     if (activePage !== "Home") return undefined;
 
     let active = true;
+    setIsLoadingMealData(true);
     setMealPlans(readLocalMealPlans());
-    loadMealPlans()
-      .then(plans => {
-        if (active) setMealPlans(mergeMealPlans(plans, readLocalMealPlans()));
-      })
-      .catch(error => {
-        if (active) window.alert(error.message);
-      });
-    loadMostGeneratedMeals()
-      .then(meals => {
-        if (active) setMostGeneratedMeal(meals[0] || null);
-      })
-      .catch(error => {
-        if (active) window.alert(error.message);
-      });
+    Promise.allSettled([
+      loadMealPlans(),
+      loadMostGeneratedMeals()
+    ]).then(results => {
+      if (!active) return;
+
+      const [plansResult, mealsResult] = results;
+      if (plansResult.status === "fulfilled") {
+        setMealPlans(mergeMealPlans(plansResult.value, readLocalMealPlans()));
+      } else {
+        showAppToast("Meal plans could not be refreshed. Showing saved plans.", "error");
+      }
+
+      if (mealsResult.status === "fulfilled") {
+        setMostGeneratedMeal(mealsResult.value[0] || null);
+      }
+      setIsLoadingMealData(false);
+    });
     return () => {
       active = false;
     };
@@ -293,6 +300,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
         console.error("Unable to log out:", error);
         window.alert("Unable to log out right now. Please try again.");
       }
+      requestLogout();
       return;
     }
 
@@ -325,6 +333,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
     );
     if (existing) {
       setFavorites(removeFavoriteMeal(existing.id));
+      showAppToast("Favorite meal removed.");
       return;
     }
 
@@ -338,6 +347,7 @@ function Home({ onNavigate, initialPage = "Home" }) {
       ingredients: recipe.ingredients,
       steps: recipe.steps
     }));
+    showAppToast("Meal added to favorites.");
   };
 
   if (activePage === "Meal Planner") {
@@ -403,7 +413,15 @@ function Home({ onNavigate, initialPage = "Home" }) {
       {/* SIDEBAR */}
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <img className="meal-logo-image" src={logo} alt="MealMind" />
+          <button
+            type="button"
+            className="meal-logo-button"
+            onClick={() => handleNavigation("Home")}
+            aria-label="Go to Home"
+            title="Go to Home"
+          >
+            <img alt="MealMind" className="meal-logo-image" src={logo} />
+          </button>
         </div>
 
         <p className="sidebar-label">MENU</p>
@@ -412,6 +430,8 @@ function Home({ onNavigate, initialPage = "Home" }) {
           {navigation.map((item) => (
             <button
               key={item.name}
+              aria-label={item.name}
+              title={item.name}
               className={`sidebar-btn ${
                 activePage === (item.page || item.name) ? "selected" : ""
               }`}
@@ -441,6 +461,13 @@ function Home({ onNavigate, initialPage = "Home" }) {
           <div>
             <p className="header-small">YOUR HEALTHY FOOD COMPANION</p>
             <h2>Hello, {username}</h2>
+            <p
+              className={`home-data-status${isLoadingMealData ? " is-loading" : ""}`}
+              role="status"
+              aria-live="polite"
+            >
+              {isLoadingMealData ? "Loading meal data..." : "Meal data updated"}
+            </p>
           </div>
 
           <div className="home-header-actions">
@@ -588,7 +615,6 @@ function Home({ onNavigate, initialPage = "Home" }) {
                         </span>
                         {featuredRecipe && (
                           <MealNutrition
-                            align="left"
                             meal={featuredRecipe}
                             mealType={mostGeneratedMeal.category}
                           />
@@ -716,37 +742,36 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   />
                 )}
                 <h3>{meal.name}</h3>
-                {!meal.isPlanned && (
+                {meal.isPlanned ? (
+                  <MealNutrition
+                    meal={{
+                      ...meal.recipe,
+                      calories: meal.calories,
+                      protein: meal.macros.protein,
+                      carbs: meal.macros.carbs,
+                      fat: meal.macros.fat
+                    }}
+                    mealType={meal.category}
+                  />
+                ) : (
                   <p>Add a meal in Meal Planner</p>
                 )}
                 {meal.isPlanned && (
                   <>
-                    <div className="daily-meal-controls">
-                      <button
-                        aria-expanded={openMealRecipe === meal.category}
-                        className="daily-recipe-button"
-                        onClick={() =>
-                          setOpenMealRecipe(current =>
-                            current === meal.category ? null : meal.category
-                          )
-                        }
-                        type="button"
-                      >
-                        {openMealRecipe === meal.category
-                          ? "Hide Recipe"
-                          : "View Recipe"}
-                      </button>
-                      <MealNutrition
-                        meal={{
-                          ...meal.recipe,
-                          calories: meal.calories,
-                          protein: meal.macros.protein,
-                          carbs: meal.macros.carbs,
-                          fat: meal.macros.fat
-                        }}
-                        mealType={meal.category}
-                      />
-                    </div>
+                    <button
+                      aria-expanded={openMealRecipe === meal.category}
+                      className="daily-recipe-button"
+                      onClick={() =>
+                        setOpenMealRecipe(current =>
+                          current === meal.category ? null : meal.category
+                        )
+                      }
+                      type="button"
+                    >
+                      {openMealRecipe === meal.category
+                        ? "Hide Recipe"
+                        : "View Recipe"}
+                    </button>
                     {openMealRecipe === meal.category && (
                       <div className="daily-recipe-details">
                         <strong>Ingredients</strong>
@@ -844,6 +869,11 @@ function Home({ onNavigate, initialPage = "Home" }) {
                   <h3>{meal.name}</h3>
 
                   <div className="recommend-bottom">
+                    <MealNutrition
+                      meal={meal}
+                      mealType={meal.category}
+                    />
+
                     <button
                       aria-expanded={openRecommendationRecipe === meal.id}
                       className="recommend-recipe-button"
@@ -858,10 +888,6 @@ function Home({ onNavigate, initialPage = "Home" }) {
                         ? "Hide Recipe"
                         : "View Recipe →"}
                     </button>
-                    <MealNutrition
-                      meal={meal}
-                      mealType={meal.category}
-                    />
                   </div>
 
                 {openRecommendationRecipe === meal.id && (

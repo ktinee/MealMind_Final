@@ -23,13 +23,13 @@ export function calculateMealNutrition(meal, mealType) {
   };
 }
 
-function MealNutrition({ meal, mealType, align = "right" }) {
+function MealNutrition({ meal, mealType, align = "left" }) {
   const tooltipId = `meal-nutrition-${useId()}`;
   const nutrition = calculateMealNutrition(meal, mealType);
 
   return (
     <span
-      className={`meal-nutrition${align === "left" ? " meal-nutrition--left" : ""}`}
+      className={`meal-nutrition${align === "right" ? " meal-nutrition--right" : ""}`}
     >
       <button
         aria-describedby={tooltipId}
@@ -43,7 +43,7 @@ function MealNutrition({ meal, mealType, align = "right" }) {
         id={tooltipId}
         role="tooltip"
       >
-        <strong>Per serving nutrition</strong>
+        <strong>Per serving (estimated only)</strong>
         <span>{nutrition.calories} kcal</span>
         <span>Protein: {nutrition.protein} g</span>
         <span>Carbs: {nutrition.carbs} g</span>

@@ -2,14 +2,16 @@ import React, { useEffect, useState } from "react";
 import {
   archiveCurrentMealPlan,
   createMealPlanId,
-  readMealPlanHistory,
   loadMealPlans,
+  readMealPlanHistory,
   saveMealPlan,
   saveMealPlanSnapshot,
   toDateInputValue
 } from "./mealPlan";
 import { getMealRecipe } from "./mealRecipeUtils";
 import MealNutrition from "./MealNutrition";
+import logo from "../Pages/logo.png";
+import { showAppToast } from "./AppFeedback";
 import "./style.css";
 
 const navItems = [
@@ -42,10 +44,12 @@ function MealHistory({ onNavigate }) {
   const [reuseError, setReuseError] = useState("");
   const [reuseErrorDayId, setReuseErrorDayId] = useState("");
   const [isReusing, setIsReusing] = useState(false);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
   useEffect(() => {
     archiveCurrentMealPlan();
     let active = true;
+    setIsLoadingHistory(true);
     const updatePastDays = plans => {
       const today = toDateInputValue(new Date());
       const entries = plans.flatMap(plan =>
@@ -78,9 +82,12 @@ function MealHistory({ onNavigate }) {
       })
       .catch(error => {
         if (active) {
-          window.alert(error.message);
+          showAppToast(error.message || "Unable to refresh meal history.", "error");
           updatePastDays(readMealPlanHistory());
         }
+      })
+      .finally(() => {
+        if (active) setIsLoadingHistory(false);
       });
 
     return () => {
@@ -129,13 +136,16 @@ function MealHistory({ onNavigate }) {
     <div className="meal-layout planner-layout">
       <aside className="meal-sidebar">
         <div className="meal-logo">
-          <span className="logo-icon"></span>
-          <h2>Meal<span>Mind</span></h2>
+          <button type="button" className="meal-logo-button" onClick={() => handleNavigation("Home")} aria-label="Go to Home" title="Go to Home">
+            <img alt="MealMind" className="meal-logo-image" src={logo} />
+          </button>
         </div>
         <p className="sidebar-label">MENU</p>
         <div className="sidebar-links">
           {navItems.map(item => (
             <button
+              aria-label={item.name}
+              title={item.name}
               className={`sidebar-btn${activePage === item.name ? " selected" : ""}`}
               key={item.name}
               onClick={() => handleNavigation(item.name)}
@@ -173,11 +183,23 @@ function MealHistory({ onNavigate }) {
         </div>
       </header>
 
+      {isLoadingHistory && (
+        <p className="app-inline-loading" role="status" aria-live="polite">
+          Loading meal history...
+        </p>
+      )}
+
       {pastDays.length === 0 ? (
         <section className="past-meal-history-empty">
-          <span aria-hidden="true">◴</span>
           <h2>No past meals yet</h2>
           <p>Generated meals will move here automatically after their scheduled date.</p>
+          <button
+            type="button"
+            className="past-meal-history-primary"
+            onClick={() => handleNavigation("Meal Planner")}
+          >
+            Create a Meal Plan
+          </button>
         </section>
       ) : (
         <section aria-label="Past generated meals" className="past-meal-history-list">
@@ -226,25 +248,23 @@ function MealHistory({ onNavigate }) {
                       />
                       <span>{meal.type}</span>
                       <strong>{meal.name}</strong>
-                      <div className="past-meal-history-controls">
-                        <details>
-                          <summary>View recipe</summary>
-                          <h3>{recipe.name}</h3>
-                          <p>Ingredients</p>
-                          <ul>
-                            {recipe.ingredients.map((ingredient, index) => (
-                              <li key={`${ingredient}-${index}`}>{ingredient}</li>
-                            ))}
-                          </ul>
-                          <p>Instructions</p>
-                          <ol>
-                            {recipe.steps.map((step, index) => (
-                              <li key={`${index}-${step}`}>{step}</li>
-                            ))}
-                          </ol>
-                        </details>
-                        <MealNutrition meal={meal} mealType={meal.type} />
-                      </div>
+                      <MealNutrition meal={meal} mealType={meal.type} />
+                      <details>
+                        <summary>View recipe</summary>
+                        <h3>{recipe.name}</h3>
+                        <p>Ingredients</p>
+                        <ul>
+                          {recipe.ingredients.map((ingredient, index) => (
+                            <li key={`${ingredient}-${index}`}>{ingredient}</li>
+                          ))}
+                        </ul>
+                        <p>Instructions</p>
+                        <ol>
+                          {recipe.steps.map((step, index) => (
+                            <li key={`${index}-${step}`}>{step}</li>
+                          ))}
+                        </ol>
+                      </details>
                     </article>
                   );
                 })}
