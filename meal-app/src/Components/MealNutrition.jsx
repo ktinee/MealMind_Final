@@ -1,7 +1,8 @@
 import React, { useId } from "react";
 import {
   estimateRecipeMacros,
-  getAllRecipe
+  getAllRecipe,
+  getMealServingWeight
 } from "./AllRecipe";
 import "./style.css";
 
@@ -17,15 +18,21 @@ export function calculateMealNutrition(meal, mealType) {
   return {
     ...recipe,
     calories,
-    protein: meal?.protein ?? macros.protein,
-    carbs: meal?.carbs ?? macros.carbs,
-    fat: meal?.fat ?? macros.fat
+    protein: macros.protein,
+    carbs: macros.carbs,
+    fat: macros.fat
   };
 }
 
 function MealNutrition({ meal, mealType, align = "left" }) {
   const tooltipId = `meal-nutrition-${useId()}`;
   const nutrition = calculateMealNutrition(meal, mealType);
+  const resolvedMealType =
+    mealType || meal?.type || meal?.category || nutrition.mealType;
+  const servingWeight = getMealServingWeight(
+    meal?.name || nutrition.name,
+    resolvedMealType
+  );
 
   return (
     <span
@@ -43,8 +50,11 @@ function MealNutrition({ meal, mealType, align = "left" }) {
         id={tooltipId}
         role="tooltip"
       >
-        <strong>Per serving (estimated only)</strong>
-        <span>{nutrition.calories} kcal</span>
+        <strong>Per serving </strong>
+        {servingWeight > 0 && (
+          <span>Serving weight: {servingWeight} g</span>
+        )}
+        <span>Calories: {nutrition.calories} kcal</span>
         <span>Protein: {nutrition.protein} g</span>
         <span>Carbs: {nutrition.carbs} g</span>
         <span>Fat: {nutrition.fat} g</span>

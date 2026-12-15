@@ -1,5 +1,29 @@
 /* MealPlanner */
 
+.meal-serving-table {
+  width: 100%;
+  margin: 0 0 18px;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 13px;
+}
+
+.meal-serving-table th,
+.meal-serving-table td {
+  border: 1px solid #ddd7c9;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.meal-serving-table thead th {
+  background: #edf3e9;
+  color: #315d46;
+}
+
+.meal-serving-table tfoot {
+  background: #f7f8f4;
+}
+
 .meal-planner-page {
   min-height: 100vh;
   padding: 35px;
