@@ -1,97 +1,205 @@
+const MEAL_SERVING_DATA = {
+  Breakfast: {
+    "Tapsilog": 300,
+    "Tocilog": 300,
+    "Longsilog": 300,
+    "Corned Beef Silog": 300,
+    "Hotdog Silog": 300,
+    "Tortang Talong": 180,
+    "Pandesal with Egg": 150,
+    "Arroz Caldo": 350,
+    "Champorado": 300,
+    "Pancakes": 200,
+    "Lugaw": 300,
+    "Egg Sandwich": 160,
+    "Garlic Fried Rice with Egg": 250,
+    "Puto and Boiled Egg": 180,
+    "Banana Cue": 120,
+    "Pandesal with Peanut Butter": 130,
+    "Ginisang Sardinas with Rice": 300,
+    "Omelette with Tomato": 180,
+    "Sweet Potato and Egg": 250,
+    "Pancit Canton with Egg": 300
+  },
+
+  Lunch: {
+    "Chicken Adobo": 350,
+    "Pork Adobo": 350,
+    "Sinigang na Baboy": 400,
+    "Tinolang Manok": 400,
+    "Pork Menudo": 350,
+    "Chicken Afritada": 350,
+    "Pork Sinigang": 400,
+    "Ginisang Monggo": 300,
+    "Pork Giniling": 350,
+    "Bicol Express": 300,
+    "Pork Sisig": 300,
+    "Paksiw na Isda": 300,
+    "Fried Fish with Rice": 300,
+    "Chicken Curry": 350,
+    "Pork Nilaga": 400,
+    "Chopsuey": 250,
+    "Pinakbet": 250,
+    "Pork BBQ with Rice": 300,
+    "Beef Mechado": 350,
+    "Tortang Giniling": 250
+  },
+
+  Snack: {
+    "Banana Cue": 120,
+    "Turon": 100,
+    "Maruya": 120,
+    "Pancit Canton Snack": 250,
+    "Puto": 120,
+    "Kutsinta": 100,
+    "Palitaw": 120,
+    "Kamote Cue": 150,
+    "Ginataang Bilo-Bilo": 300,
+    "Mais con Yelo": 250,
+    "Halo-Halo": 300,
+    "Fish Balls": 120,
+    "Kwek-Kwek": 150,
+    "Lumpiang Gulay": 120,
+    "Camote Fries": 150,
+    "Banana Fritters": 120,
+    "Boiled Corn": 150,
+    "Pandesal Pizza": 150,
+    "Cheese Sandwich": 150,
+    "Fruit Salad": 250
+  },
+
+  Dinner: {
+    "Fried Chicken": 250,
+    "Chicken Tinola": 400,
+    "Pork Sinigang": 400,
+    "Ginisang Sayote": 230,
+    "Pork Paksiw": 300,
+    "Beef Nilaga": 400,
+    "Tortang Talong": 180,
+    "Ginisang Pechay": 200,
+    "Pork BBQ": 200,
+    "Chicken Afritada": 300,
+    "Ginisang Togue": 250,
+    "Sardinas with Misua": 300,
+    "Pork Giniling": 300,
+    "Grilled Fish": 200,
+    "Ginisang Ampalaya": 230,
+    "Pork Menudo": 350,
+    "Chicken Curry": 300,
+    "Pinakbet": 250,
+    "Pancit Bihon": 250,
+    "Tofu and Vegetable Stir Fry": 250
+  }
+};
+
+export function getMealServingWeight(mealName, mealType) {
+  const categoryWeights = MEAL_SERVING_DATA[mealType];
+  if (!categoryWeights) return 0;
+
+  if (Object.prototype.hasOwnProperty.call(categoryWeights, mealName)) {
+    return categoryWeights[mealName];
+  }
+
+  const matchingName = Object.keys(categoryWeights).find(
+    name => name.toLowerCase() === String(mealName || "").toLowerCase()
+  );
+  return matchingName ? categoryWeights[matchingName] : 0;
+}
 
 const CALORIE_ESTIMATES_BY_MEAL = {
   Breakfast: {
     "Tapsilog": 650,
-    "Tocilog": 600,
-    "Longsilog": 620,
-    "Corned Beef Silog": 580,
-    "Hotdog Silog": 550,
-    "Tortang Talong": 250,
-    "Pandesal with Egg": 280,
-    "Arroz Caldo": 300,
-    "Champorado": 350,
-    "Pancakes": 350,
-    "Lugaw": 180,
-    "Egg Sandwich": 300,
-    "Garlic Fried Rice with Egg": 400,
-    "Puto and Boiled Egg": 250,
+    "Tocilog": 620,
+    "Longsilog": 680,
+    "Corned Beef Silog": 600,
+    "Hotdog Silog": 620,
+    "Tortang Talong": 220,
+    "Pandesal with Egg": 300,
+    "Arroz Caldo": 280,
+    "Champorado": 320,
+    "Pancakes": 400,
+    "Lugaw": 200,
+    "Egg Sandwich": 320,
+    "Garlic Fried Rice with Egg": 430,
+    "Puto and Boiled Egg": 300,
     "Banana Cue": 250,
-    "Pandesal with Peanut Butter": 280,
+    "Pandesal with Peanut Butter": 350,
     "Ginisang Sardinas with Rice": 400,
-    "Omelette with Tomato": 220,
+    "Omelette with Tomato": 250,
     "Sweet Potato and Egg": 280,
-    "Pancit Canton with Egg": 400
+    "Pancit Canton with Egg": 450
   },
 
   Lunch: {
-    "Chicken Adobo": 450,
+    "Chicken Adobo": 500,
     "Pork Adobo": 550,
-    "Sinigang na Baboy": 450,
-    "Tinolang Manok": 350,
-    "Pork Menudo": 450,
-    "Chicken Afritada": 450,
-    "Pork Sinigang": 450,
+    "Sinigang na Baboy": 400,
+    "Tinolang Manok": 250,
+    "Pork Menudo": 400,
+    "Chicken Afritada": 400,
+    "Pork Sinigang": 400,
     "Ginisang Monggo": 300,
-    "Pork Giniling": 450,
+    "Pork Giniling": 400,
     "Bicol Express": 550,
-    "Pork Sisig": 550,
-    "Paksiw na Isda": 300,
+    "Pork Sisig": 600,
+    "Paksiw na Isda": 250,
     "Fried Fish with Rice": 450,
     "Chicken Curry": 500,
-    "Pork Nilaga": 400,
-    "Chopsuey": 200,
-    "Pinakbet": 200,
+    "Pork Nilaga": 350,
+    "Chopsuey": 180,
+    "Pinakbet": 220,
     "Pork BBQ with Rice": 500,
-    "Beef Mechado": 500,
-    "Tortang Giniling": 400
+    "Beef Mechado": 450,
+    "Tortang Giniling": 350
   },
 
   Snack: {
     "Banana Cue": 250,
     "Turon": 200,
-    "Maruya": 220,
-    "Pancit Canton Snack": 300,
-    "Puto": 150,
-    "Kutsinta": 120,
-    "Palitaw": 180,
+    "Maruya": 250,
+    "Pancit Canton Snack": 400,
+    "Puto": 180,
+    "Kutsinta": 150,
+    "Palitaw": 200,
     "Kamote Cue": 250,
     "Ginataang Bilo-Bilo": 350,
     "Mais con Yelo": 250,
-    "Halo-Halo": 400,
+    "Halo-Halo": 350,
     "Fish Balls": 200,
     "Kwek-Kwek": 250,
     "Lumpiang Gulay": 180,
     "Camote Fries": 250,
     "Banana Fritters": 220,
     "Boiled Corn": 150,
-    "Pandesal Pizza": 280,
-    "Cheese Sandwich": 300,
-    "Fruit Salad": 300
+    "Pandesal Pizza": 300,
+    "Cheese Sandwich": 350,
+    "Fruit Salad": 350
   },
 
   Dinner: {
-    "Fried Chicken": 400,
-    "Chicken Tinola": 300,
-    "Pork Sinigang": 350,
-    "Ginisang Sayote": 180,
+    "Fried Chicken": 550,
+    "Chicken Tinola": 250,
+    "Pork Sinigang": 400,
+    "Ginisang Sayote": 150,
     "Pork Paksiw": 450,
-    "Beef Nilaga": 400,
+    "Beef Nilaga": 350,
     "Tortang Talong": 220,
-    "Ginisang Pechay": 120,
-    "Pork BBQ": 350,
-    "Chicken Afritada": 350,
+    "Ginisang Pechay": 100,
+    "Pork BBQ": 400,
+    "Chicken Afritada": 400,
     "Ginisang Togue": 180,
-    "Sardinas with Misua": 250,
-    "Pork Giniling": 350,
-    "Grilled Fish": 250,
+    "Sardinas with Misua": 300,
+    "Pork Giniling": 400,
+    "Grilled Fish": 280,
     "Ginisang Ampalaya": 180,
     "Pork Menudo": 400,
-    "Chicken Curry": 400,
-    "Pinakbet": 180,
+    "Chicken Curry": 450,
+    "Pinakbet": 220,
     "Pancit Bihon": 350,
-    "Tofu and Vegetable Stir Fry": 250
+    "Tofu and Vegetable Stir Fry": 300
   }
 };
+
 
 const RECIPES_BY_CATEGORY = {
   Breakfast: [
